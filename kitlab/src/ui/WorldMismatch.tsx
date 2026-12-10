@@ -64,13 +64,17 @@ export async function checkWorldMismatch(manual = false): Promise<number> {
   const usedPacks = new Set(lines.map((l) => slash(l.folder).split('/')[0]))
   for (const f of folders) {
     const fk = slash(f.folder)
-    const exact = teams.filter((t) => norm(t.name) === norm(f.leaf))
+    // folders made by Misc. Editor / MEGA EDITOR / this app are named "<teamId>_<Name>": if map.txt already gives that id this folder, it is right
+    const pre = /^(\d+)_(.*)$/.exec(f.leaf)
+    if (pre && eff.get(Number(pre[1])) === fk) continue
+    const leaf = pre ? pre[2] : f.leaf
+    const exact = teams.filter((t) => norm(t.name) === norm(leaf))
     const ids = [...eff].filter(([, v]) => v === fk).map(([id]) => id)
     if (exact.some((t) => eff.get(t.id) === fk || oursIds.has(t.id)) || ignored.has('f:' + fk)) continue
     if (!ids.length && !usedPacks.has(fk.split('/')[0])) continue // folder of a pack that is not in use
     const on = ids.map((id) => byId.get(id)?.name ?? `(sem equipa ${id})`)
     rows.push({ kind: 'folder', key: 'f:' + fk, id: -1, title: f.leaf, sub: f.folder, folder: f.folder, slots: f.slots, q: '',
-      note: ids.length ? `O map.txt dá estes kits a: ${ids.map((id, i) => `${on[i]} (${id})`).join(', ')}` : 'Esta pasta não está no map.txt', ...pick(f.leaf) })
+      note: ids.length ? `O map.txt dá estes kits a: ${ids.map((id, i) => `${on[i]} (${id})`).join(', ')}` : 'Esta pasta não está no map.txt', ...pick(leaf) })
   }
   if (rows.length) useMismatch.getState().set(rows, stored)
   else if (manual) notify('ok', 'Os kits estão todos nas equipas certas')

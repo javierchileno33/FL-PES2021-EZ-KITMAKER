@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.3
+- PES KitLab: the "Different world: kits with outdated IDs" pop-up no longer lists folders named `<teamId>_<Name>` (made by Misc. Editor / MEGA EDITOR) when map.txt already gives that id to the folder; the team name is compared without the id prefix.
+
 ## 0.3.2
 - "Fix kits of new clubs" now also completes kits that lack their number/name textures (`_back`, `_leg`, `_name`...), copying the club's own from its first complete slot: a p4 exported without them showed black in game. It then re-registers those slots. Not verified in game (the cause of the black 4th kit is inferred from sider.log: p1-p3 had these textures, p4 had only the kit).
 
