@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+- Full auto no longer edits the **name and number** (typography, position, size, chest number): the controls are gone so that this is always done in Manual (PES KitLab, *Numbers* tab). The kit is still installed with the club's current name/number fonts (or those of its other slots).
+- Manual: the **Blender** buttons (paint in Blender, open a PNG in Blender, install the Blender PNG) were removed. Fix kits of new clubs, Undo, UV test kit and Open kits folder stay.
+
 ## 0.4.0
 - Full auto: **separate colours for sleeves, collar + cuffs, shorts, shorts trim and socks** (they follow the main colours until you change them).
 - Full auto: the **up arrow now moves the name / back number / chest number up** (config.txt grows downwards; the boxes were reversed).

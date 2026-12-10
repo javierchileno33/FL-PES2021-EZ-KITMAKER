@@ -110,7 +110,8 @@ class AutoWindow(QMainWindow):
         self.c_overlay.setChecked(True)
         self.c_overlay.toggled.connect(self.schedule)
         v.addLayout(row)
-        v.addWidget(self.c_overlay)
+        self.c_overlay.setChecked(False)
+        self.c_overlay.setVisible(False)
         return w
 
     def _spin(self, lo, hi, key, default, flip=False):
@@ -222,6 +223,7 @@ class AutoWindow(QMainWindow):
         f.addRow("Position Y / size:", self._pair(self.name_y, self.name_sz))
         f.addRow("Curve / stretch:", self._pair(self.name_shape, self.name_stretch))
         v.addWidget(gn)
+        gn.setVisible(False)  # names and numbers are edited in Manual (PES KitLab) only
 
         gu = QGroupBox("Number: typography and position")
         f = QFormLayout(gu)
@@ -256,6 +258,13 @@ class AutoWindow(QMainWindow):
         f.addRow("Chest X / Y / size:", self._pair(self.chest_x, self.chest_y, self.chest_sz))
         f.addRow("Shorts side / size:", self._pair(self.short_side, self.short_sz))
         v.addWidget(gu)
+        gu.setVisible(False)
+        note = QLabel("Names and numbers are not edited here: install the kit, then open <b>Manual</b> (PES KitLab) "
+                      "and set the font, size and position in its <i>Numbers</i> tab. The club's current "
+                      "name/number fonts are kept.")
+        note.setWordWrap(True)
+        note.setStyleSheet("color:#bbb; padding:6px;")
+        v.addWidget(note)
         v.addStretch(1)
         sc = QScrollArea()
         sc.setWidgetResizable(True)

@@ -139,7 +139,7 @@ class ModeDialog(QDialog):
         row = QHBoxLayout()
         for key, title, text in (
             ("auto", "Full auto", "Pick a club: colours and kit come from its crest.\nThen play with name and number typography and position."),
-            ("manual", "Manual", "PES KitLab: layers, 3D model, designs, collars, numbers.\nPlus Blender, fix new clubs and undo."),
+            ("manual", "Manual", "PES KitLab: layers, 3D model, designs, collars, numbers.\nPlus fix new clubs and undo."),
         ):
             b = QPushButton(f"{title}\n\n{text}")
             b.setMinimumSize(300, 150)

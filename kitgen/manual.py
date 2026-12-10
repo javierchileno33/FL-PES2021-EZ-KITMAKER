@@ -1,12 +1,11 @@
 """Manual mode: opens PES KitLab (the full kit editor) and keeps the tools it does not have:
-Blender painting, fixing new clubs (UniformParameter), installing a PNG, undo, UV test kit."""
+fixing new clubs (UniformParameter), undo, UV test kit."""
 
 from __future__ import annotations
 
 import os
 import sys
 
-from PIL import Image
 from PySide6.QtCore import Qt, QThread, QTimer
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QFileDialog, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
@@ -15,8 +14,7 @@ from PySide6.QtWidgets import (
 
 from . import VERSION, detect, install, kitlab
 from .core import kitreg
-from .core.session import APP_DATA_DIR
-from .kits import blender_studio, kit21, kitmaker
+from .kits import kit21
 from .ui import SLOT_LABELS, Loader
 
 ABOUT = (
@@ -35,11 +33,6 @@ class ManualHub(QMainWindow):
         self.resize(900, 760)
         self.session = None
         self._thread = None
-        self.work_dir = os.path.join(APP_DATA_DIR, "work")
-        os.makedirs(self.work_dir, exist_ok=True)
-        self.work_png = os.path.join(self.work_dir, "kit.png")
-        self._watch = 0.0
-        self.painted: Image.Image | None = None
         self._kitlab_proc = None
 
         c = QWidget()
@@ -85,9 +78,6 @@ class ManualHub(QMainWindow):
         row.addLayout(col, 1)
         gv.addLayout(row, 1)
         for lbl, tip, fn in (
-            ("Paint this club's kit in Blender", "Opens the club's current kit in Blender; 'Save to Kit Generator' in its side panel keeps the PNG.", self.blender_club),
-            ("Open a PNG in Blender...", "Any 2048x2048 kit PNG (e.g. 'Export texture .png' from PES KitLab).", self.blender_png),
-            ("Install the Blender PNG as this club's kit", "Installs the last PNG saved from Blender in the chosen slot (backed up, can be undone).", self.install_painted),
             ("Fix kits of new clubs", "Registers in UniformParameter.bin every club with Kitserver kits but no entry (PES KitLab does not; "
                                       "without it kits.lua says 'the team is unlicensed').", self.fix_new_clubs),
             ("Undo an install...", "", self.undo_install),
@@ -102,7 +92,7 @@ class ManualHub(QMainWindow):
         self.setCentralWidget(c)
         self.status = self.statusBar()
         self._poll = QTimer(self, interval=1200)
-        self._poll.timeout.connect(self._poll_blender)
+        self._poll.timeout.connect(self._poll_kitlab)
         self._poll.start()
         QTimer.singleShot(50, self.detect_games)
 
@@ -177,79 +167,11 @@ class ManualHub(QMainWindow):
         t = self.session.db.teams.get(tid)
         return tid, (t.name if t else f"team_{tid}")
 
-    # --- Blender -----------------------------------------------------------------------------
-    def _launch_blender(self, img: Image.Image):
-        exe = detect.blender() or blender_studio.find_blender()
-        if not exe:
-            QMessageBox.warning(self, "Blender", "Blender 4.x / 5.x was not found. Install it from blender.org and try again.")
-            return
-        img.convert("RGBA").resize((2048, 2048), Image.LANCZOS).save(self.work_png, "PNG")
-        self._watch = os.path.getmtime(self.work_png)
-        self.painted = None
-        blender_studio.launch(str(exe), self.work_png, self.work_dir)
-        self.status.showMessage("Blender opened. Paint, then press 'Save to Kit Generator' in its side panel.")
-
-    def blender_club(self):
-        tid, _n = self.team()
-        if tid is None:
-            QMessageBox.information(self, "Blender", "Pick a club first.")
-            return
-        slot = self.slot_cb.currentData()
-        alt = {"p1": ("p1", "1st"), "p2": ("p2", "2nd"), "p3": ("p3", "3rd"), "p4": ("p4", "4th"),
-               "g1": ("g1", "gk1st"), "g2": ("g2", "gk2nd")}[slot]
-        try:
-            chosen = next((e for e in self.session.kits.list_kits(tid) if e.slot.lower() in alt), None)
-            img = self.session.kits.load_image(chosen) if chosen else None
-        except Exception as exc:
-            QMessageBox.warning(self, "Kit", f"Could not read the kit: {exc}")
-            return
-        if img is None:
-            QMessageBox.information(self, "Kit", f"This club has no {slot} kit yet. Use 'Open a PNG in Blender' or the UV test kit.")
-            return
-        self._launch_blender(img)
-
-    def blender_png(self):
-        p, _ = QFileDialog.getOpenFileName(self, "Kit texture", "", "Images (*.png *.jpg *.webp)")
-        if p:
-            self._launch_blender(Image.open(p))
-
-    def _poll_blender(self):
+    # --- PES KitLab process ------------------------------------------------------------------
+    def _poll_kitlab(self):
         if self._kitlab_proc is not None and self._kitlab_proc.poll() is not None:
             self._kitlab_proc = None
             self._after_kitlab()
-        if not self._watch or not os.path.isfile(self.work_png):
-            return
-        try:
-            mt = os.path.getmtime(self.work_png)
-        except OSError:
-            return
-        if mt > self._watch + 0.1:
-            self._watch = mt
-            try:
-                self.painted = Image.open(self.work_png).convert("RGBA")
-                self.painted.load()
-            except OSError:
-                return
-            self.status.showMessage("Got the kit painted in Blender. Install it here, or import the PNG in PES KitLab (Import external file).")
-
-    def install_painted(self):
-        tid, name = self.team()
-        if tid is None or self.painted is None:
-            QMessageBox.information(self, "Install", "Pick a club and save a kit from Blender first.")
-            return
-        if not self.session.sider_dir:
-            QMessageBox.warning(self, "Install", "No SiderAddons folder found for this game.")
-            return
-        slot = self.slot_cb.currentData()
-        if QMessageBox.question(self, "Install kit", f"Install the Blender kit as {slot} of {name} ({tid})?\n\n"
-                                "Every file it changes is backed up first; 'Undo an install...' puts everything back.") != QMessageBox.Yes:
-            return
-        try:
-            install.install_kit(self.session, tid, name, slot, self.painted, dict(kitmaker.DEFAULT_CONFIG), {})
-        except Exception as exc:
-            QMessageBox.critical(self, "Install", f"Nothing was changed.\n\n{exc}")
-            return
-        QMessageBox.information(self, "Installed", f"Installed {slot} of {name}. Restart the game to see it.")
 
     def _after_kitlab(self):
         """PES KitLab does not register new clubs in UniformParameter.bin (kits.lua then says 'unlicensed'): do it now."""
