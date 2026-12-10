@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.3.3
+- **Fix for the game crashing (and a black kit) when picking an installed kit**: Kit Generator wrote kits as a single uncompressed texture (FTEX v2.04), unlike the ones the game loads (v2.03, block-compressed, full mip chain). Installs now write DXT5 with all mips and the same header as PES KitLab's export (`kitgen/ftexgame.py`), and "Fix kits of new clubs" re-encodes kits already installed in the old format. From the game's crash log of the 4th Temuco kit (c0000005 in msvcrt); not yet confirmed in game.
 - PES KitLab: the "Different world: kits with outdated IDs" pop-up no longer lists folders named `<teamId>_<Name>` (made by Misc. Editor / MEGA EDITOR) when map.txt already gives that id to the folder; the team name is compared without the id prefix.
 
 ## 0.3.2

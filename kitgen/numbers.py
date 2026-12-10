@@ -14,6 +14,7 @@ import numpy as np
 from PIL import Image
 
 from .core import ftex, uniparam
+from . import ftexgame
 from .core.kits import TEX_DIR
 
 SUFFIXES = ("_back", "_chest", "_leg", "_name")
@@ -95,7 +96,11 @@ def recolour_set(textures: dict[str, bytes], fill, outline=(0, 0, 0)) -> dict[st
     out = {}
     for suf, data in textures.items():
         try:
-            out[suf] = ftex.from_image(recolour(ftex.load_any_image(data), fill, outline))
+            img = recolour(ftex.load_any_image(data), fill, outline)
+            try:
+                out[suf] = ftexgame.encode_ftex(img)
+            except Exception:
+                out[suf] = ftex.from_image(img)
         except Exception:
             out[suf] = data
     return out

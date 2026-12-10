@@ -17,6 +17,7 @@ import unicodedata
 from PIL import Image
 
 from .core import ftex, kitreg, uniparam
+from . import ftexgame
 from .core.session import HISTORY_DIR, SIBLING_ROOTS, ensure_root_listed
 from .kits import kitmaker
 from .numbers import CONFIG_KEYS
@@ -236,7 +237,7 @@ def install_kit(
         if rgba.size != (2048, 2048):
             rgba = rgba.resize((2048, 2048), Image.LANCZOS)
         with open(os.path.join(slot_dir, f"{stem}.ftex"), "wb") as fh:
-            fh.write(ftex.from_image(rgba))
+            fh.write(ftexgame.encode_ftex(rgba))
         cfg = dict(cfg)
         for suf, key in CONFIG_KEYS.items():
             cfg.pop(key, None)

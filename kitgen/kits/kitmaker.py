@@ -7,6 +7,7 @@ import unicodedata
 from PIL import Image
 
 from ..core import backup, ftex
+from .. import ftexgame
 
 DEFAULT_CONFIG = {
     "ShortSleevesModel": "1",
@@ -118,7 +119,7 @@ def install_kit_to_sider(
     if os.path.isfile(ftex_path):
         backup.make_backup(ftex_path)
     with open(ftex_path, "wb") as fh:
-        fh.write(ftex.from_image(rgba))
+        fh.write(ftexgame.encode_ftex(rgba))
 
     cfg_path = os.path.join(slot_dir, "config.txt")
     write_config(cfg_path, cfg, tex_stem)

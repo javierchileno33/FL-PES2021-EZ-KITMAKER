@@ -371,7 +371,8 @@ def ensure_registered(session, tid: int, sider_folder: str | None = None) -> lis
     slots = read_sider_slots(sider_folder) if sider_folder else {}
     filled: list[str] = []
     if sider_folder:
-        filled = fill_number_textures(sider_folder)
+        from .. import ftexgame
+        filled = ftexgame.upgrade_folder(sider_folder) + fill_number_textures(sider_folder)
         slots = read_sider_slots(sider_folder)
     if up.has_team(tid):
         out = add_missing_kits(session, tid, slots, up)
