@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+- The program now opens with two buttons: **Full auto** and **Manual** (Manual = the designer of 0.1.0, unchanged).
+- Full auto: pick a club and the kit is generated from its crest colours (home, away swapped, third dark, goalkeepers). Options: pattern (or random), colours, crest on/off, name and number **typography** (font textures borrowed from any club, with recolour), name position / size / curve / stretch, back number position / size / spacing, chest number, shorts number. "All slots" installs home, away, third and GK in one go, with the same backup and undo as Manual.
+- The placement preview over the back of the kit is approximate (the real glyphs come from the game's font textures).
+
 ## 0.1.0
 First version: standalone kit maker for SP Football Life 2027 and PES 2021 (split out of FL: OTPE).
 - Finds the game and its Sider folder on every drive (same detection as the AI Face Generator), or Browse.

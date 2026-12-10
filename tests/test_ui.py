@@ -24,6 +24,30 @@ class UiTests(unittest.TestCase):
         w.close()
         app.processEvents()
 
+    def test_auto_window_and_logic(self):
+        from PIL import Image
+        from kitgen import auto, autoui, design
+        app = QApplication.instance() or QApplication([])
+        crest = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        for x in range(8, 56):
+            for y in range(8, 56):
+                crest.putpixel((x, y), (20, 60, 200, 255) if x < 32 else (240, 240, 240, 255))
+        main, second = auto.crest_colours(crest)
+        self.assertGreater(main[2], main[0])
+        for slot in ("p1", "p2", "p3", "g1"):
+            d = auto.auto_design(slot, main, second, "hoops")
+            self.assertEqual(design.render(d).size, (2048, 2048))
+        self.assertEqual(auto.auto_design("p2", main, second).primary, design.rgb_hex(second))
+        tex = auto.compose_textures({"_name": b"n"}, {"_back": b"b", "_chest": b"c", "_leg": b"l", "_name": b"x"})
+        self.assertEqual(tex["_name"], b"n")
+        w = autoui.AutoWindow()
+        cfg = w.collect_cfg()
+        self.assertIn("NameShape", cfg)
+        w.rerender()
+        self.assertEqual(w.kit.size, (2048, 2048))
+        w.close()
+        app.processEvents()
+
 
 if __name__ == "__main__":
     unittest.main()

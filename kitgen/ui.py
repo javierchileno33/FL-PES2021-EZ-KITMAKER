@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QColorDialog,
     QComboBox,
+    QDialog,
     QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
@@ -909,9 +910,46 @@ class MainWindow(QMainWindow):
             subprocess.Popen(["xdg-open", d])
 
 
-def main():
+class ModeDialog(QDialog):
+    """First screen: Full auto or Manual."""
+
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle(f"FL / PES 2021 Kit Generator {VERSION}")
+        self.choice = ""
+        v = QVBoxLayout(self)
+        v.addWidget(QLabel("<h2>How do you want to make the kit?</h2>"))
+        row = QHBoxLayout()
+        for key, title, text in (
+            ("auto", "Full auto", "Pick a club: colours and kit come from its crest.\nThen play with name and number typography and position."),
+            ("manual", "Manual", "The full designer: patterns, logos, photo, Blender,\nimport a texture, every config.txt value."),
+        ):
+            b = QPushButton(f"{title}\n\n{text}")
+            b.setMinimumSize(300, 150)
+            b.setStyleSheet("QPushButton{font-size:14px;padding:12px;border-radius:8px;background:#2c3038;color:white}"
+                            "QPushButton:hover{background:#1976d2}")
+            b.clicked.connect(lambda _=False, k=key: self._pick(k))
+            row.addWidget(b)
+        v.addLayout(row)
+
+    def _pick(self, key):
+        self.choice = key
+        self.accept()
+
+
+def main(mode: str = ""):
     app = QApplication(sys.argv)
     app.setApplicationName("FL Kit Generator")
-    w = MainWindow()
+    mode = mode or os.environ.get("FL_KITGEN_MODE", "")
+    if mode not in ("auto", "manual"):
+        dlg = ModeDialog()
+        if not dlg.exec():
+            return
+        mode = dlg.choice
+    if mode == "auto":
+        from .autoui import AutoWindow
+        w = AutoWindow()
+    else:
+        w = MainWindow()
     w.show()
     sys.exit(app.exec())
