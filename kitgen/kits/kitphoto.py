@@ -32,16 +32,116 @@ def _dominant_color(arr: np.ndarray, mask: np.ndarray) -> tuple[int, int, int]:
     return (int(med[0]), int(med[1]), int(med[2]))
 
 
-def _torso_of(photo: Image.Image) -> Image.Image:
-    """Central torso of a jersey photo (background stripped)."""
+def _silhouette(photo: Image.Image):
+    """(rgba, fg mask, bbox) of a product photo with the plain background removed, or None."""
     rgba, fg = _strip_background(photo)
     ys, xs = np.where(fg)
     if len(ys) < 100:
-        crop = rgba
+        return None
+    return rgba, fg, (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
+
+
+def _body_span(fg: np.ndarray, bbox) -> tuple[int, int]:
+    """x range of the shirt body: below the sleeve cuffs the silhouette is the body alone."""
+    x0, y0, x1, y1 = bbox
+    h = y1 - y0
+    rows = []
+    for f in (0.62, 0.70, 0.78):
+        xs = np.where(fg[int(y0 + h * f)])[0]
+        if len(xs):
+            rows.append((int(xs.min()), int(xs.max()) + 1))
+    if not rows:
+        w = x1 - x0
+        return int(x0 + w * 0.19), int(x0 + w * 0.81)
+    return min(r[0] for r in rows), max(r[1] for r in rows)
+
+
+def _body_crop(photo: Image.Image) -> Image.Image:
+    """The shirt body only (no sleeves), shoulder line to hem."""
+    sil = _silhouette(photo)
+    if sil is None:
+        w, h = photo.size
+        return photo.convert("RGBA").crop((int(w * 0.19), 0, int(w * 0.81), h))
+    rgba, fg, bbox = sil
+    bx0, bx1 = _body_span(fg, bbox)
+    return rgba.crop((bx0, bbox[1], bx1, bbox[3]))
+
+
+def _sleeve(photo: Image.Image, left_in_photo: bool, base_rgb) -> Image.Image | None:
+    """One sleeve straightened: shoulder at the left edge, cuff at the right edge (viewer-left sleeve),
+    or the mirrored layout for the viewer-right one, as the UV regions need."""
+    import math
+    sil = _silhouette(photo)
+    if sil is None:
+        return None
+    rgba, fg, bbox = sil
+    x0, y0, x1, y1 = bbox
+    bx0, bx1 = _body_span(fg, bbox)
+    arm_bottom = int(y0 + (y1 - y0) * 0.5)
+    mask = np.zeros_like(fg)
+    if left_in_photo:
+        mask[y0:arm_bottom, x0:bx0] = fg[y0:arm_bottom, x0:bx0]
     else:
-        crop = rgba.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
-    cw, ch = crop.size
-    return crop.crop((int(cw * 0.23), int(ch * 0.04), int(cw * 0.77), ch))
+        mask[y0:arm_bottom, bx1:x1] = fg[y0:arm_bottom, bx1:x1]
+    ys, xs = np.where(mask)
+    if len(xs) < 200:
+        return None
+    # Sleeve axis = main axis of its pixels, pointing from the body (shoulder) to the cuff.
+    pts = np.stack([xs, ys], 1).astype(np.float32)
+    ctr = pts.mean(0)
+    _w, vec = np.linalg.eigh(np.cov((pts - ctr).T))
+    ax = vec[:, -1]
+    outward = np.array([-1.0, 0.0]) if left_in_photo else np.array([1.0, 0.0])
+    if ax @ outward < 0:
+        ax = -ax
+    a = math.degrees(math.atan2(-ax[1], ax[0]))            # direction shoulder->cuff, y up
+    target = 0.0 if left_in_photo else 180.0
+    arr = np.asarray(rgba).copy()
+    arr[..., 3] = np.where(mask, arr[..., 3], 0)
+    crop = Image.fromarray(arr, "RGBA").crop((x0, y0, x1, arm_bottom))
+    rot = crop.rotate(target - a, expand=True, resample=Image.BICUBIC)
+    bb = rot.getchannel("A").getbbox()
+    if not bb:
+        return None
+    rot = rot.crop(bb)
+    return _fill_columns(rot, base_rgb)
+
+
+def _fill_columns(img: Image.Image, base_rgb) -> Image.Image:
+    """Opaque copy: transparent pixels take the nearest opaque pixel of their column (keeps stripes
+    that run across the sleeve), columns with nothing take the base colour."""
+    arr = np.asarray(img).copy()
+    h, w = arr.shape[:2]
+    for x in range(w):
+        col = arr[:, x]
+        ok = np.where(col[:, 3] > 128)[0]
+        if len(ok) == 0:
+            arr[:, x, :3] = base_rgb
+            continue
+        idx = np.searchsorted(ok, np.arange(h))
+        idx = np.clip(idx, 0, len(ok) - 1)
+        prev = np.clip(idx - 1, 0, len(ok) - 1)
+        near = np.where(np.abs(ok[idx] - np.arange(h)) <= np.abs(ok[prev] - np.arange(h)), ok[idx], ok[prev])
+        arr[:, x, :3] = col[near, :3]
+    arr[..., 3] = 255
+    return Image.fromarray(arr, "RGBA")
+
+
+def _colours(rgba: Image.Image, fg: np.ndarray):
+    """(main, accent): the most common colour and the most saturated of the other main colours."""
+    pts = np.asarray(rgba)[fg][:, :3]
+    if len(pts) > 20000:
+        pts = pts[:: len(pts) // 20000]
+    im = Image.new("RGB", (len(pts), 1))
+    im.putdata([tuple(p) for p in pts])
+    q = im.quantize(colors=4, method=Image.Quantize.MEDIANCUT)
+    pal = q.getpalette() or []
+    counts = sorted(q.getcolors() or [], reverse=True)
+    cols = [tuple(pal[i * 3:i * 3 + 3]) for _, i in counts]
+    main = cols[0]
+    sat = lambda c: max(c) - min(c)  # noqa: E731
+    accent = max(cols[1:], key=sat) if len(cols) > 1 and max(sat(c) for c in cols[1:]) > 40 else main
+    return main, accent
 
 
 def generate_kit_from_photos(
@@ -49,12 +149,27 @@ def generate_kit_from_photos(
     shorts_rgb: tuple[int, int, int] | None = None,
     socks_rgb: tuple[int, int, int] | None = None,
 ) -> Image.Image:
-    """First photo = front (also gives sleeves and colours); an optional second photo = the back."""
-    kit = generate_kit_from_photo(photos[0], shorts_rgb, socks_rgb)
+    """First photo = front (also gives sleeves and colours); an optional second photo = the back.
+    Body, sleeves and back are measured from the silhouette so proportions stay as in the photo."""
+    front = photos[0]
+    sil = _silhouette(front)
+    main, accent = _colours(sil[0], sil[1]) if sil else ((200, 35, 40),) * 2
+    kit = kit21.plain_kit(shirt_rgb=main, shorts_rgb=shorts_rgb or (240, 240, 245),
+                          socks_rgb=socks_rgb or accent, accent_rgb=accent)
+    fx0, fy0, fx1, fy1 = kit21.REGIONS["front"]
+    kit.paste(_body_crop(front).resize((fx1 - fx0, fy1 - fy0), Image.LANCZOS), (fx0, fy0))
     if len(photos) > 1:
         bx0, by0, bx1, by1 = kit21.REGIONS["back"]
-        back = _torso_of(photos[1]).resize((bx1 - bx0, by1 - by0), Image.LANCZOS).rotate(180)
-        kit.paste(back, (bx0, by0), back)
+        back = _body_crop(photos[1]).resize((bx1 - bx0, by1 - by0), Image.LANCZOS).rotate(180)
+        kit.paste(back, (bx0, by0))
+    else:
+        bx0, by0, bx1, by1 = kit21.REGIONS["back"]
+        kit.paste(Image.new("RGBA", (bx1 - bx0, by1 - by0), (*main, 255)), (bx0, by0))
+    for region, left in (("sleeve_right", True), ("sleeve_left", False)):
+        sl = _sleeve(front, left, main)
+        if sl is not None:
+            r = kit21.REGIONS[region]
+            kit.paste(sl.resize((r[2] - r[0], r[3] - r[1]), Image.LANCZOS), (r[0], r[1]))
     return kit
 
 

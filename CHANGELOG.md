@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+- Kit from photos is measured from the shirt silhouette: the body (without sleeves) fills the front/back UV, so logos like a big chest sponsor keep the photo's proportions instead of coming out too wide.
+- Sleeves are cut out of the photo, straightened along their axis and mapped to the sleeve UV regions (before: a rough strip of the photo).
+- Socks and trim take the shirt's accent colour (e.g. green for a green/white hooped shirt).
+
 ## 0.2.1
 - Full auto: choosing a club now shows its **current kit as in game** (Kitserver or game texture, with its config.txt values) instead of a plain generated one. Switch between "current kit", "generate from crest colours" and "from photos".
 - Full auto: load a jersey photo (front) and optionally a second one (back) to generate the kit from them.
