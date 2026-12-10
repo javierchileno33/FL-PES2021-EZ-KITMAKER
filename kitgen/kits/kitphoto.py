@@ -32,6 +32,32 @@ def _dominant_color(arr: np.ndarray, mask: np.ndarray) -> tuple[int, int, int]:
     return (int(med[0]), int(med[1]), int(med[2]))
 
 
+def _torso_of(photo: Image.Image) -> Image.Image:
+    """Central torso of a jersey photo (background stripped)."""
+    rgba, fg = _strip_background(photo)
+    ys, xs = np.where(fg)
+    if len(ys) < 100:
+        crop = rgba
+    else:
+        crop = rgba.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+    cw, ch = crop.size
+    return crop.crop((int(cw * 0.23), int(ch * 0.04), int(cw * 0.77), ch))
+
+
+def generate_kit_from_photos(
+    photos: list[Image.Image],
+    shorts_rgb: tuple[int, int, int] | None = None,
+    socks_rgb: tuple[int, int, int] | None = None,
+) -> Image.Image:
+    """First photo = front (also gives sleeves and colours); an optional second photo = the back."""
+    kit = generate_kit_from_photo(photos[0], shorts_rgb, socks_rgb)
+    if len(photos) > 1:
+        bx0, by0, bx1, by1 = kit21.REGIONS["back"]
+        back = _torso_of(photos[1]).resize((bx1 - bx0, by1 - by0), Image.LANCZOS).rotate(180)
+        kit.paste(back, (bx0, by0), back)
+    return kit
+
+
 def generate_kit_from_photo(
     photo: Image.Image,
     shorts_rgb: tuple[int, int, int] | None = None,

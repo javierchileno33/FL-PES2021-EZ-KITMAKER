@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+- Full auto: choosing a club now shows its **current kit as in game** (Kitserver or game texture, with its config.txt values) instead of a plain generated one. Switch between "current kit", "generate from crest colours" and "from photos".
+- Full auto: load a jersey photo (front) and optionally a second one (back) to generate the kit from them.
+
 ## 0.2.0
 - The program now opens with two buttons: **Full auto** and **Manual** (Manual = the designer of 0.1.0, unchanged).
 - Full auto: pick a club and the kit is generated from its crest colours (home, away swapped, third dark, goalkeepers). Options: pattern (or random), colours, crest on/off, name and number **typography** (font textures borrowed from any club, with recolour), name position / size / curve / stretch, back number position / size / spacing, chest number, shorts number. "All slots" installs home, away, third and GK in one go, with the same backup and undo as Manual.

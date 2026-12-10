@@ -45,6 +45,15 @@ class UiTests(unittest.TestCase):
         self.assertIn("NameShape", cfg)
         w.rerender()
         self.assertEqual(w.kit.size, (2048, 2048))
+        from kitgen.kits import kitphoto
+        ph = Image.new("RGB", (300, 400), (240, 240, 240))
+        for x in range(60, 240):
+            for y in range(40, 380):
+                ph.putpixel((x, y), (200, 20, 30))
+        w.base = kitphoto.generate_kit_from_photos([ph, ph])
+        w.src_photo.setChecked(True)
+        w.rerender()
+        self.assertIs(w.kit, w.base)
         w.close()
         app.processEvents()
 

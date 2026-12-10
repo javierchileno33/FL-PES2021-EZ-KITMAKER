@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
 
 from . import VERSION, auto, design, detect, install, numbers
 from .core import kitreg
-from .kits import kitmaker
+from .kits import kitmaker, kitphoto
 from .ui import SLOT_LABELS, ColourButton, Kit3DCanvas, Loader, pil_to_pixmap
 
 SHAPES = ("Straight", "Light curve", "Medium curve", "Extreme curve")
@@ -29,6 +29,8 @@ class AutoWindow(QMainWindow):
         self.session = None
         self.kit: Image.Image = design.render(design.KitDesign())
         self.design = design.KitDesign()
+        self._current = None
+        self.base: Image.Image | None = None   # club's current kit or a photo kit
         self.cfg = dict(kitmaker.DEFAULT_CONFIG)
         self._fonts: dict = {}   # source key -> font set
         self._thread = None
@@ -74,7 +76,7 @@ class AutoWindow(QMainWindow):
         self.slot_cb = QComboBox()
         for k, lbl in SLOT_LABELS:
             self.slot_cb.addItem(lbl, k)
-        self.slot_cb.currentIndexChanged.connect(self.autogen)
+        self.slot_cb.currentIndexChanged.connect(lambda *_: (self.autogen(), self.load_current_kit()))
         self.crest_lbl = QLabel()
         self.crest_lbl.setFixedSize(96, 96)
         self.crest_lbl.setAlignment(Qt.AlignCenter)
@@ -142,6 +144,16 @@ class AutoWindow(QMainWindow):
 
         gs = QGroupBox("Look")
         f = QFormLayout(gs)
+        self.src_current = QRadioButton("Club's current kit (as in game)")
+        self.src_gen = QRadioButton("Generate from crest colours")
+        self.src_photo = QRadioButton("From photos")
+        self.src_gen.setChecked(True)
+        for r in (self.src_current, self.src_gen, self.src_photo):
+            r.toggled.connect(self.schedule)
+            f.addRow("", r)
+        b_photo = QPushButton("Load photos (front, optional back)...")
+        b_photo.clicked.connect(self.load_photos)
+        f.addRow("", b_photo)
         self.pattern_cb = QComboBox()
         for k, lbl in design.PATTERNS:
             self.pattern_cb.addItem(lbl, k)
@@ -328,6 +340,7 @@ class AutoWindow(QMainWindow):
         self.crest_lbl.setPixmap(pil_to_pixmap(crest).scaled(92, 92, Qt.KeepAspectRatio, Qt.SmoothTransformation) if crest else QPixmap())
         self._fonts.pop("current", None)
         self.autogen()
+        self.load_current_kit()
 
     def autogen(self, *_):
         """Colours from the crest + slot rules, then redraw. Keeps the chosen pattern."""
@@ -398,7 +411,7 @@ class AutoWindow(QMainWindow):
     def rerender(self):
         self.design.use_game_crest = self.c_crest.isChecked()
         try:
-            self.kit = design.render(self.design, crest=self.crest())
+            self.kit = self.current_kit()
             shown = self.kit
             if self.c_overlay.isChecked():
                 fill = design.hex_rgb(self.num_fill.value) if self.num_recolour.isChecked() else (255, 255, 255)
@@ -407,6 +420,60 @@ class AutoWindow(QMainWindow):
             self.status.showMessage(f"Render error: {exc}")
             return
         self.canvas.set_kit(shown)
+
+    def current_kit(self) -> Image.Image:
+        """The kit texture of the chosen source (current / photos are used as they are)."""
+        if (self.src_current.isChecked() or self.src_photo.isChecked()) and self.base is not None:
+            return self.base
+        return design.render(self.design, crest=self.crest())
+
+    def load_current_kit(self):
+        """Load the club's current kit of the chosen slot (Kitserver or game) and its config.txt."""
+        tid, _n = self.team()
+        self.src_current.setEnabled(False)
+        self._current = None
+        if tid is None:
+            return
+        alt = {"p1": ("p1", "1st"), "p2": ("p2", "2nd"), "p3": ("p3", "3rd"), "p4": ("p4", "4th"),
+               "g1": ("g1", "gk1st"), "g2": ("g2", "gk2nd")}[self.slot()]
+        try:
+            chosen = next((e for e in self.session.kits.list_kits(tid) if e.slot.lower() in alt), None)
+            img = self.session.kits.load_image(chosen) if chosen else None
+        except Exception:
+            chosen, img = None, None
+        if img is None:
+            self.src_gen.setChecked(True)
+            self.status.showMessage("This club has no kit in that slot: generated from the crest.")
+            return
+        self._current = img.convert("RGB").convert("RGBA").resize((2048, 2048), Image.LANCZOS)
+        self.src_current.setEnabled(True)
+        if chosen.config_path and os.path.isfile(chosen.config_path):
+            self.cfg = kitmaker.parse_config(chosen.config_path)
+            for sp, key, d in ((self.name_y, "NameY", 13), (self.name_sz, "NameSize", 9), (self.name_stretch, "NameStretch", 1),
+                               (self.back_y, "BackNumberY", 19), (self.back_sz, "BackNumberSize", 25),
+                               (self.back_sp, "BackNumberSpacing", 8), (self.chest_x, "ChestNumberX", 15),
+                               (self.chest_y, "ChestNumberY", 14), (self.chest_sz, "ChestNumberSize", 14),
+                               (self.short_sz, "ShortsNumberSize", 16)):
+                sp.blockSignals(True)
+                sp.setValue(int(str(self.cfg.get(key, d) or d)))
+                sp.blockSignals(False)
+        self.base = self._current
+        self.src_current.setChecked(True)
+        self.status.showMessage(f"Showing the current kit: {chosen.label} ({chosen.where}).")
+
+    def load_photos(self):
+        paths, _ = QFileDialog.getOpenFileNames(self, "Jersey photos: first = front, second (optional) = back", "",
+                                                "Images (*.png *.jpg *.jpeg *.webp)")
+        if not paths:
+            return
+        try:
+            self.base = kitphoto.generate_kit_from_photos([Image.open(p) for p in paths[:2]])
+        except Exception as exc:
+            QMessageBox.critical(self, "Photos", str(exc))
+            return
+        self.src_photo.setChecked(True)
+        self.status.showMessage(f"Kit generated from {len(paths[:2])} photo(s).")
+        self.schedule()
 
     def export_png(self):
         p, _ = QFileDialog.getSaveFileName(self, "Export kit texture", "kit.png", "PNG (*.png)")
@@ -436,7 +503,7 @@ class AutoWindow(QMainWindow):
                 else:
                     d = auto.auto_design(s, main, second, self.design.pattern)
                     d.use_game_crest = self.design.use_game_crest
-                img = design.render(d, crest=self.crest())
+                img = self.current_kit() if s == self.slot() else design.render(d, crest=self.crest())
                 install.install_kit(self.session, tid, name, s, img, self.collect_cfg(), self.textures())
         except Exception as exc:
             QApplication.restoreOverrideCursor()
