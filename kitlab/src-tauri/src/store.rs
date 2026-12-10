@@ -7,7 +7,7 @@
 //! so "restore original" = remove KitCreator's files/entries for that team.
 //! Every export becomes a snapshot in KitCreatorData\teams\<id>\snapshots\<snapId>\ (files + project + thumbnail).
 use crate::game::index::GameIndex;
-use crate::game::kitserver::{write_our_lines, check_kits, comp_groups_known, comp_ids, default_kit_config, order_groups, parse_map, write_our_section_with, read_team_folder, read_text, write_our_section, KitConfig};
+use crate::game::kitserver::{write_our_lines, check_kits, comp_groups_known, comp_ids, default_kit_config, order_groups, parse_map, write_our_section_with, read_team_folder, read_text, write_our_section_exclusive, KitConfig};
 use crate::game::tex::{downscale, encode_dds_dxt5, encode_ftex, TexFormat};
 use crate::game::teams::{kit_tex_name, KIT_TEX_DIR, REFEREE_BASE};
 use anyhow::{anyhow, Context, Result};
@@ -591,7 +591,7 @@ impl Store {
         let mut ours = BTreeMap::new();
         for e in parse_map(&text) { if e.ours { ours.insert(e.id, e.folder); } }
         match folder { Some(f) => { ours.insert(team_id, f.to_string()); } None => { ours.remove(&team_id); } }
-        let new = write_our_section(&text, &ours);
+        let new = write_our_section_exclusive(&text, &ours);
         if new != text { fs::write(&mp, new)?; }
         Ok(())
     }
@@ -958,7 +958,7 @@ impl Store {
             if self.state(m.to).active.is_some() { errs.push(format!("{} → {}: a equipa já tem kits da app ativos", m.folder, m.to)); continue }
             ours.insert(m.to, m.folder.clone());
         }
-        let r = self.backup_once(&mp, "map.txt").and_then(|_| { let new = write_our_section(&text, &ours); if new != text { fs::write(&mp, new)?; } Ok(()) });
+        let r = self.backup_once(&mp, "map.txt").and_then(|_| { let new = write_our_section_exclusive(&text, &ours); if new != text { fs::write(&mp, new)?; } Ok(()) });
         if let Err(e) = r { errs.push(e.to_string()); }
         errs
     }

@@ -40,6 +40,7 @@ class ManualHub(QMainWindow):
         self.work_png = os.path.join(self.work_dir, "kit.png")
         self._watch = 0.0
         self.painted: Image.Image | None = None
+        self._kitlab_proc = None
 
         c = QWidget()
         v = QVBoxLayout(c)
@@ -108,11 +109,11 @@ class ManualHub(QMainWindow):
     # --- PES KitLab ------------------------------------------------------------------------
     def open_kitlab(self):
         try:
-            kitlab.launch()
+            self._kitlab_proc = kitlab.launch()
         except Exception as exc:
             QMessageBox.critical(self, "PES KitLab", str(exc))
             return
-        self.status.showMessage("PES KitLab opened. Its data is in %APPDATA%\\FLKitGenerator\\kitlab\\KitCreatorData.")
+        self.status.showMessage("PES KitLab opened. When you close it, clubs it exported are registered for the kit-server automatically.")
 
     # --- game --------------------------------------------------------------------------------
     def detect_games(self):
@@ -213,6 +214,9 @@ class ManualHub(QMainWindow):
             self._launch_blender(Image.open(p))
 
     def _poll_blender(self):
+        if self._kitlab_proc is not None and self._kitlab_proc.poll() is not None:
+            self._kitlab_proc = None
+            self._after_kitlab()
         if not self._watch or not os.path.isfile(self.work_png):
             return
         try:
@@ -246,6 +250,19 @@ class ManualHub(QMainWindow):
             QMessageBox.critical(self, "Install", f"Nothing was changed.\n\n{exc}")
             return
         QMessageBox.information(self, "Installed", f"Installed {slot} of {name}. Restart the game to see it.")
+
+    def _after_kitlab(self):
+        """PES KitLab does not register new clubs in UniformParameter.bin (kits.lua then says 'unlicensed'): do it now."""
+        if not self.session or not self.session.sider_dir:
+            return
+        try:
+            self.session.kits.refresh_sider_map()
+            fixed = kitreg.repair_all(self.session)
+        except Exception as exc:
+            self.status.showMessage(f"PES KitLab closed. Could not register new clubs: {exc}")
+            return
+        self.status.showMessage(f"PES KitLab closed. Registered {len(fixed)} new club(s) for the kit-server: {', '.join(map(str, fixed))}."
+                                if fixed else "PES KitLab closed. Nothing to register.")
 
     # --- other tools ---------------------------------------------------------------------------
     def fix_new_clubs(self):

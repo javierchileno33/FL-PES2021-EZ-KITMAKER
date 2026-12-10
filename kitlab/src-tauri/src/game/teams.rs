@@ -268,7 +268,14 @@ pub fn number_file(kit: &str, part: &str) -> String {
 
 /// Sidebar category of a team. National teams (the game's "Seleções" and any team named after a country) go to "Internacional" and
 /// the rest without a country to "Outras equipas"; both are split by continent, whatever is left goes to "Outros".
-fn categorize(name: &str, country: Option<String>, league: String, tier: Option<u32>, hint: Option<&'static str>, team_country: Option<&str>) -> (String, String, Option<u32>) {
+/// Kit-server folders written by the injector tools (Misc. Editor / MEGA EDITOR: `FLOTPE\<id>_<name>`) or by this app: the first folder name
+/// is a root, not a league.
+fn injector_folder(parts: &[&str], id: u32) -> bool {
+    let root = parts.first().map(|p| p.to_lowercase()).unwrap_or_default();
+    matches!(root.as_str(), "flotpe" | "pes21editoraio" | "kitcreator") || parts.last().map(|l| l.starts_with(&format!("{id}_"))).unwrap_or(false)
+}
+
+fn categorize(name: &str, country: Option<String>, league: String, tier: Option<u32>, hint: Option<&'static str>, team_country: Option<&str>, injected: bool) -> (String, String, Option<u32>) {
     use crate::game::continents::{continent_of_keyword, continent_of_name};
     let by_name = continent_of_name(name);
     // the game's generic fictional teams ("Titans Classics"…) are filed under England in Team.bin: keep them apart
@@ -276,6 +283,10 @@ fn categorize(name: &str, country: Option<String>, league: String, tier: Option<
     match country.as_deref() {
         Some("Seleções") => ("Internacional".into(), by_name.or(hint).unwrap_or("Outros").into(), None),
         None if league == "Outras equipas" && by_name.is_some() => ("Internacional".into(), by_name.unwrap().into(), None),
+        // a club added by Misc. Editor / MEGA EDITOR that no competition names a country for: file it under the country of its Team.bin row
+        None if injected && !generic && team_country.is_some() => {
+            (team_country.unwrap().to_string(), league, tier)
+        }
         None if league == "Outras equipas" => {
             let c = if generic { None } else { team_country.and_then(continent_of_name).or(hint).or_else(|| continent_of_keyword(name)) };
             ("Outras equipas".into(), c.unwrap_or("Outros").into(), None)
@@ -299,7 +310,8 @@ pub fn load_teams(gi: &GameIndex) -> Result<Vec<TeamInfo>> {
     for (id, name, abbr, cid) in teams {
         let m = map.get(&id);
         let parts: Vec<&str> = m.map(|m| m.folder.split(['\\', '/']).filter(|s| !s.is_empty()).collect()).unwrap_or_default();
-        let folder_league = if parts.len() >= 3 { parts[parts.len() - 2].to_string() } else if parts.len() == 2 { parts[0].to_string() } else { String::new() };
+        let injected = id >= 65536 || injector_folder(&parts, id);
+        let folder_league = if injector_folder(&parts, id) { String::new() } else if parts.len() >= 3 { parts[parts.len() - 2].to_string() } else if parts.len() == 2 { parts[0].to_string() } else { String::new() };
         let mut slots = vec![];
         if let (Some(m), Some(k)) = (m, &kits_root) {
             for s in read_team_folder(&k.join(&m.folder)) {
@@ -320,7 +332,7 @@ pub fn load_teams(gi: &GameIndex) -> Result<Vec<TeamInfo>> {
         let league = if !folder_league.is_empty() { folder_league } else { from_comp.map(|c| c.league.clone()).unwrap_or_else(|| "Outras equipas".into()) };
         let info = by_name.get(&league).or(if Some(&league) == from_comp.map(|c| &c.league) { from_comp } else { None });
         let country = info.and_then(|i| i.country.clone()).or_else(|| from_comp.and_then(|c| c.country.clone()));
-        let (country, league, tier) = categorize(&name, country, league, info.and_then(|i| i.tier), continent_hint.get(&id).copied(), countries.get(&cid).map(String::as_str));
+        let (country, league, tier) = categorize(&name, country, league, info.and_then(|i| i.tier), continent_hint.get(&id).copied(), countries.get(&cid).map(String::as_str), injected);
         out.push(TeamInfo {
             id, name, abbr,
             country,

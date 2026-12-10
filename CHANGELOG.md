@@ -4,6 +4,7 @@
 - **Manual mode is now PES KitLab** (by bacoinz, PolyForm Noncommercial 1.0.0), bundled in the exe: layers, the game's 3D model, designs, 133 collars, numbers and export to the Kitserver. English by default, with its language selector. This edition (`kitlab/`) only changes the default language and turns off the update check against the original repository.
 - Manual keeps what PES KitLab does not have: **paint in Blender** (the club's kit or a PNG) and install the painted PNG, **Fix kits of new clubs**, **Undo an install**, **UV test kit**.
 - The old manual designer was removed; its photo-to-kit is part of Full auto, which is unchanged.
+- Fixes in the PES KitLab edition: clubs injected by Misc. Editor / MEGA EDITOR (folder FLOTPE) are filed under their country instead of a "FLOTPE" league; kits exported for teams whose `map.txt` row comes from a pack (GigaPack...) now switch that row off (reversibly), so the edit really reaches the game; closing PES KitLab registers new clubs in UniformParameter.bin automatically.
 - `THIRD_PARTY.md` and the README credit PES KitLab and its licence.
 
 ## 0.2.5

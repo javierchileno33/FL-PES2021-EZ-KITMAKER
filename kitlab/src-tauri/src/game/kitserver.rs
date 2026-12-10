@@ -129,7 +129,8 @@ UniColor_Color2=#000000
 
 // ---------------------------------------------------------------- map.txt
 #[derive(Clone, Debug)]
-pub struct MapEntry { pub id: u32, pub folder: String, pub ours: bool }
+/// `off`: a row of another tool that this app switched off with a reversible `#KC-off ` prefix (see sidermaps::apply).
+pub struct MapEntry { pub id: u32, pub folder: String, pub ours: bool, pub off: bool }
 
 pub const KC_BEGIN: &str = "# ---- KitCreator (do not edit by hand) ----";
 pub const KC_END: &str = "# ---- end KitCreator ----";
@@ -140,17 +141,18 @@ pub fn parse_map(text: &str) -> Vec<MapEntry> {
     let mut ours = false;
     for raw in text.replace('\r', "").split('\n') {
         if raw.starts_with(KC_BEGIN) { ours = true; } else if raw.starts_with(KC_END) { ours = false; }
-        let line = raw.split('#').next().unwrap_or("");
+        let (body, off) = match raw.strip_prefix(crate::game::sidermaps::OFF) { Some(r) => (r, true), None => (raw, false) };
+        let line = body.split('#').next().unwrap_or("");
         if let Some(m) = MAP_RE.captures(line) {
-            if let Ok(id) = m[1].parse() { out.push(MapEntry { id, folder: m[2].trim().to_string(), ours }); }
+            if let Ok(id) = m[1].parse() { out.push(MapEntry { id, folder: m[2].trim().to_string(), ours, off }); }
         }
     }
     out
 }
 
-/// Effective map (last entry wins, like kits.lua).
+/// Effective map (rows switched off are not part of it; of the rest the last entry of an id is taken).
 pub fn effective_map(entries: Vec<MapEntry>) -> std::collections::HashMap<u32, MapEntry> {
-    entries.into_iter().map(|e| (e.id, e)).collect()
+    entries.into_iter().filter(|e| !e.off).map(|e| (e.id, e)).collect()
 }
 
 /// Replace KitCreator's own section with the given entries (others untouched).
@@ -161,6 +163,15 @@ pub fn write_our_section(text: &str, ours: &BTreeMap<u32, String>) -> String { w
 pub fn write_our_section_with(text: &str, ours: &BTreeMap<u32, String>, quote: bool) -> String {
     let lines: Vec<String> = ours.iter().map(|(id, f)| if quote { format!("{id}, \"{f}\"") } else { format!("{id}, {f}") }).collect();
     write_our_lines(text, &lines)
+}
+
+/// Our section (`id, "folder"`), and the rows of other tools for the same ids (a FL26 Mod Studio pack such as GigaPack, FLOTPE...) switched
+/// off with the reversible `#KC-off ` prefix: with two rows for one id the kit-server may take either, so the other must not be there.
+/// Rows of ids we no longer own are switched back on. Everything else of the file is kept byte for byte.
+pub fn write_our_section_exclusive(text: &str, ours: &BTreeMap<u32, String>) -> String {
+    let ids: std::collections::BTreeSet<u32> = ours.keys().copied().collect();
+    let lines: Vec<String> = ours.iter().map(|(id, f)| format!("{id}, \"{f}\"")).collect();
+    crate::game::sidermaps::apply(text, &ids, &lines)
 }
 
 /// Replaces KitCreator's own section with these ready-made lines (several lines per id are fine, e.g. referee kits).
@@ -347,6 +358,23 @@ pub fn check_kits(kits_root: &Path) -> Vec<KitIssue> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn exclusive_map_switches_foreign_rows_off_and_back_on() {
+        let base = "# map\n100, \"_Pack\\L\\Team\"\n200, \"X\"\n# end of map";
+        let mut ours = BTreeMap::new();
+        ours.insert(100u32, "KitCreator\\100".to_string());
+        let t = write_our_section_exclusive(base, &ours);
+        assert!(t.contains("#KC-off 100, \"_Pack\\L\\Team\""));
+        assert!(t.contains("200, \"X\""));
+        let eff = effective_map(parse_map(&t));
+        assert_eq!(eff[&100].folder, "KitCreator\\100");
+        assert!(eff[&100].ours);
+        // the switched-off row is still known as the original of the team
+        assert!(parse_map(&t).iter().any(|e| e.off && e.id == 100 && e.folder == "_Pack\\L\\Team"));
+        // handing the team back restores the row byte for byte
+        let back = write_our_section_exclusive(&t, &BTreeMap::new());
+        assert_eq!(back, base);
+    }
     #[test]
     fn map_section_roundtrip() {
         let base = "# map\r\n100, \"A\\B\"\r\n200, \"X\"\r\n";

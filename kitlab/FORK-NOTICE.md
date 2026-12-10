@@ -16,6 +16,11 @@ Only these things differ from upstream:
   The language selector is untouched: Portuguese, English, Spanish, French, German and Italian.
 - The automatic "check for a new version" is off by default, because it looks at the upstream repository.
 - The window title says "Kit Generator edition".
+- Clubs added by Misc. Editor / MEGA EDITOR (kit folders `FLOTPE\\<id>_<name>`, `PES21EditorAIo\\...`) were listed under a league called "FLOTPE";
+  they are now filed under the country of their `Team.bin` row (`src-tauri/src/game/teams.rs`).
+- Exporting a kit for a team whose `map.txt` row belongs to another tool (a FL26 Mod Studio pack such as GigaPack) switches that row off with a
+  reversible `#KC-off ` prefix, like the Competitions tab already does for stadiums, so the kit-server cannot keep using the pack's kit
+  (`write_our_section_exclusive` in `src-tauri/src/game/kitserver.rs`). "Restore original" switches the row back on.
 - Not copied: the scoreboard UI-verification scripts (`scripts/ui-verify`), the docs and screenshots.
 
 The app is built by `.github/workflows/release.yml` (Windows, Tauri 2) and bundled in FL / PES 2021 Kit Generator.
