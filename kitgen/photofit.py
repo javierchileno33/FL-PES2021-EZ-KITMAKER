@@ -157,7 +157,7 @@ def fit_side(photo: Image.Image, side: str, landmarks: list[Landmark], tmpl_mark
     dz0 = 1.585 - cz0 * by0
     sx, dx, sy, dy = [], [], [], []
     for lm in landmarks:
-        if lm.side != side:
+        if lm.side != side or lm.photo_only:      # sleeve / collar points cut their zone; they do not fit the torso
             continue
         t, p = _points(lm, tmpl_marks.get(lm.key)), _points(lm, photo_marks.get(lm.key))
         if not t or len(t) != len(p):

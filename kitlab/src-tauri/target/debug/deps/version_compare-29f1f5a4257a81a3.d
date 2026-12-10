@@ -1,0 +1,12 @@
+/home/user/kg/kitlab/src-tauri/target/debug/deps/version_compare-29f1f5a4257a81a3.d: /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/lib.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/cmp.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/compare.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/manifest.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/part.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/version.rs
+
+/home/user/kg/kitlab/src-tauri/target/debug/deps/libversion_compare-29f1f5a4257a81a3.rlib: /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/lib.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/cmp.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/compare.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/manifest.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/part.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/version.rs
+
+/home/user/kg/kitlab/src-tauri/target/debug/deps/libversion_compare-29f1f5a4257a81a3.rmeta: /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/lib.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/cmp.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/compare.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/manifest.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/part.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/version.rs
+
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/lib.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/cmp.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/compare.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/manifest.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/part.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version-compare-0.2.1/src/version.rs:
