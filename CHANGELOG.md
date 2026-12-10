@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+- **Manual mode is now PES KitLab** (by bacoinz, PolyForm Noncommercial 1.0.0), bundled in the exe: layers, the game's 3D model, designs, 133 collars, numbers and export to the Kitserver. English by default, with its language selector. This edition (`kitlab/`) only changes the default language and turns off the update check against the original repository.
+- Manual keeps what PES KitLab does not have: **paint in Blender** (the club's kit or a PNG) and install the painted PNG, **Fix kits of new clubs**, **Undo an install**, **UV test kit**.
+- The old manual designer was removed; its photo-to-kit is part of Full auto, which is unchanged.
+- `THIRD_PARTY.md` and the README credit PES KitLab and its licence.
+
 ## 0.2.5
 - Photo workshop: **Boundary points...** presets that delimit each zone: 6 per sleeve (top: shoulder seam / middle / cuff, bottom: armpit / middle / cuff), 4 for the collar (two high, two low) and 10 for the shirt outline (neck, shoulders, armpits, side seams, hem). Sleeves and collar are cut exactly between their points and flattened to their UV regions; the 10 shirt points also fit the photo to the 3D model. Sleeve and collar points are marked on the photo only; after each point the next one is selected.
 

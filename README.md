@@ -6,27 +6,28 @@ Creador de camisetas para **SP Football Life 2027** y **PES 2021** (Sider Kitser
 
 Bajar el último `FL.Kit.Generator.<versión>.exe` de [Releases](../../releases/latest) y ejecutarlo. No necesita instalación.
 
-## Qué hace
+## Dos modos
 
-1. **Detecta el juego** (Football Life o PES 2021) y su carpeta de Sider en todos los discos. Si no lo encuentra: *Browse...*.
-2. **Elegir club y slot** (`p1` local, `p2` visita, `p3`, `p4`, `g1`, `g2` arquero).
-3. **Diseñar**:
-   - colores de camiseta, segundo color, mangas, puños, cuello, short, ribete y medias;
-   - 15 patrones: rayas, rayas finas, aros, mitades, cuartos, banda, diagonales, chevron, franja en el pecho, franja central, cuadros, paneles laterales, canesú y degradado;
-   - escudo del club (el del juego o un PNG), sponsor y logo de marca, con posición y tamaño;
-   - números y nombre: la fuente se toma del club u otro club y se puede recolorear (relleno y borde); posiciones y tamaños del `config.txt`;
-   - o partir del kit actual del club, de un PNG / FTEX, de una foto de camiseta o del kit de prueba UV, y agregarle logos.
-4. **Vista previa** 3D (arrastrar para girar) o 2D frente/espalda, y **Open in Blender** para pintar en 3D con el Blender instalado (4.x / 5.x; no se descarga nada).
-5. **INSTALL KIT**: escribe `SiderAddons\content\kits\FLOTPE\<tid>_<nombre>\<slot>\` (`.ftex`, `config.txt`, `order.ini`, `gk_order.ini`, `map.txt`) y conserva los otros kits del club. Los clubes nuevos se registran en `UniformParameter.bin` / `UniColor.bin`; sin eso `kits.lua` dice *"the team is unlicensed"* y el club sale con el kit genérico.
-6. **Undo an install...**: cada instalación guarda antes una copia de todo lo que toca (en `%APPDATA%\FLKitGenerator\history`) y se puede deshacer.
+Al abrir el programa se elige:
 
-*Fix kits of new clubs* registra de una vez todos los clubes con kits de Kitserver que no estén en `UniformParameter.bin`.
+- **Full auto**: eliges el club y se genera el kit con los colores del escudo (o con su kit actual como se ve en el juego, o desde fotos). Opciones: patrón, tipografía de letras y números (la fuente de cualquier club, con recolor), ubicación del nombre y de los números, *Photo workshop* (fotos de frente y espalda, puntos de referencia sobre el modelo 3D y puntos de delimitación de mangas, cuello y camiseta), instalar los 4 slots de una vez.
+- **Manual**: abre **PES KitLab** (editor completo con capas, modelo 3D del juego, diseños, 133 cuellos, números y exportación al Kitserver; autor: bacoinz, ver más abajo) y conserva las herramientas que PES KitLab no tiene: **pintar en Blender** (con el Blender instalado, 4.x / 5.x; no se descarga nada) e instalar el PNG pintado, **Fix kits of new clubs**, **Undo an install**, kit de prueba UV.
+
+En ambos: detecta el juego (Football Life o PES 2021) y su Sider en todos los discos; instala en `SiderAddons\content\kits\FLOTPE\<tid>_<nombre>\<slot>\` (`.ftex`, `config.txt`, `order.ini`, `gk_order.ini`, `map.txt`) conservando los otros kits del club. Los clubes nuevos se registran en `UniformParameter.bin` / `UniColor.bin`; sin eso `kits.lua` dice *"the team is unlicensed"*. Cada instalación guarda antes una copia de lo que toca (`%APPDATA%\FLKitGenerator\history`) y se puede deshacer.
+
+PES KitLab se copia al primer uso a `%APPDATA%\FLKitGenerator\kitlab` y guarda sus datos ahí (`KitCreatorData`). Está en inglés por defecto; el selector de idioma está en su *Settings*.
+
+## Créditos y licencias
+
+**PES KitLab** es de **bacoinz** ([repo original](https://github.com/bacoinz/PES-KitLab)) y se usa bajo la licencia [PolyForm Noncommercial 1.0.0](kitlab/LICENSE.md): **solo uso no comercial** (no se puede vender ni usar comercialmente). Required Notice: Copyright 2026 bacoinz (https://github.com/bacoinz/PES-KitLab). Esta edición (carpeta `kitlab/`) solo cambia el idioma por defecto a inglés y desactiva la búsqueda automática de versiones del repo original; ver `kitlab/FORK-NOTICE.md` y `THIRD_PARTY.md`.
 
 ## Desarrollo
 
 ```
 pip install -r requirements.txt
 python app.py
+# PES KitLab (Tauri 2, Node 22 + Rust): cd kitlab && npm ci && npx tauri build --no-bundle
+# luego FL_KITGEN_KITLAB=kitlab/src-tauri/target/release/pes-kit-creator.exe python app.py
 python -m unittest discover -s tests -t .
 ```
 

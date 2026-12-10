@@ -9,7 +9,38 @@ permissions:
   contents: write
 
 jobs:
+  kitlab:
+    # PES KitLab (Kit Generator edition, folder kitlab/): Tauri 2 app bundled in the Kit Generator exe.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: kitlab/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: kitlab/src-tauri
+      - name: Install
+        working-directory: kitlab
+        run: npm ci
+      - name: Typecheck
+        working-directory: kitlab
+        run: npx tsc --noEmit
+      - name: Build PES KitLab
+        working-directory: kitlab
+        env:
+          VITE_NO_SB: "1"      # main build, without the unfinished Scoreboards tabs
+        run: npx tauri build --no-bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pes-kitlab-exe
+          path: kitlab/src-tauri/target/release/pes-kit-creator.exe
+
   windows:
+    needs: kitlab
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +77,12 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: python -m unittest discover -s tests -t . -v
 
+      - uses: actions/download-artifact@v4
+        if: steps.chk.outputs.exists == '0'
+        with:
+          name: pes-kitlab-exe
+          path: kitlab_bin
+
       - name: Build exe
         if: steps.chk.outputs.exists == '0'
         run: >
@@ -53,6 +90,9 @@ jobs:
           --add-data "VERSION;."
           --add-data "kitgen/kits/blender_addon.py;kitgen/kits"
           --add-data "kitgen/kits/kitmesh.py;kitgen/kits"
+          --add-binary "kitlab_bin/pes-kit-creator.exe;kitlab"
+          --add-data "kitlab/LICENSE.md;kitlab"
+          --add-data "kitlab/FORK-NOTICE.md;kitlab"
           --exclude-module tkinter
           --name "FL.Kit.Generator.${{ steps.v.outputs.ver }}"
           app.py
