@@ -307,6 +307,49 @@ def read_sider_slots(folder: str) -> dict[str, dict[str, bytes]]:
     return out
 
 
+_NUM_SUFFIXES = ("_back", "_chest", "_leg", "_name")
+
+
+def fill_number_textures(folder: str) -> list[str]:
+    """Kitserver kits need their number/name textures next to the kit (FLOTPE p1-p3 have them; a kit
+    exported without them shows black in game). Copy the club's own from its first complete slot
+    into every outfield slot that lacks them. Returns the files written."""
+    written: list[str] = []
+    if not folder or not os.path.isdir(folder):
+        return written
+    subs = sorted(d for d in os.listdir(folder) if d.lower() in SLOT_TO_KIND and d.lower().startswith("p")
+                  and os.path.isdir(os.path.join(folder, d)))
+    donors = {}
+    for d in subs:
+        for fn in os.listdir(os.path.join(folder, d)):
+            low = fn.lower()
+            for suf in _NUM_SUFFIXES:
+                if low.endswith(suf + ".ftex") or low.endswith(suf + "_ex.ftex"):
+                    donors.setdefault(d, {})[fn] = suf
+    for d in subs:
+        have = {suf for suf in donors.get(d, {}).values()}
+        if all(sf in have for sf in ("_back", "_leg", "_name")):
+            continue
+        src = next((x for x in subs if x != d and all(sf in set(donors.get(x, {}).values()) for sf in ("_back", "_leg", "_name"))), None)
+        if not src:
+            continue
+        kit_stem = next((f[:-5] for f in os.listdir(os.path.join(folder, d))
+                         if f.lower().endswith(".ftex") and not any(t in f.lower() for t in _NUM_SUFFIXES + ("_srm", "_nrm", "_mask"))), None)
+        src_stem = next((f[:-5] for f in os.listdir(os.path.join(folder, src))
+                         if f.lower().endswith(".ftex") and not any(t in f.lower() for t in _NUM_SUFFIXES + ("_srm", "_nrm", "_mask"))), None)
+        if not kit_stem or not src_stem:
+            continue
+        for fn, suf in donors[src].items():
+            if suf in have:
+                continue
+            new = kit_stem + fn[len(src_stem):] if fn.startswith(src_stem) else kit_stem + fn[fn.lower().index(suf):]
+            dst = os.path.join(folder, d, new)
+            with open(os.path.join(folder, src, fn), "rb") as fi, open(dst, "wb") as fo:
+                fo.write(fi.read())
+            written.append(dst)
+    return written
+
+
 def add_missing_kits(session, tid: int, slots: dict, up=None) -> list[str]:
     """A registered club whose Kitserver folder has slots (e.g. p4, g2) the engine does not know yet:
     add just those kinds (keeping the existing entries) so UniColor's kit count includes them.
@@ -326,8 +369,18 @@ def ensure_registered(session, tid: int, sider_folder: str | None = None) -> lis
     textures when available, else lends the template kit (Kitserver then replaces it in game)."""
     up = load_uniparam(session)
     slots = read_sider_slots(sider_folder) if sider_folder else {}
+    filled: list[str] = []
+    if sider_folder:
+        filled = fill_number_textures(sider_folder)
+        slots = read_sider_slots(sider_folder)
     if up.has_team(tid):
-        return add_missing_kits(session, tid, slots, up)
+        out = add_missing_kits(session, tid, slots, up)
+        if filled and tid >= 65536:  # re-register the slots that just got their number textures
+            redo = {sl: f for sl, f in slots.items()
+                    if any(os.path.basename(os.path.dirname(x)).lower() == sl.lower() for x in filled)}
+            if redo:
+                out += write_club_kits(session, tid, redo, merge=True)
+        return out
     if slots:
         return write_club_kits(session, tid, slots)
     tmpl = template_blobs(session, up)

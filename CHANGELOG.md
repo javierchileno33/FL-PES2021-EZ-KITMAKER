@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.2
+- "Fix kits of new clubs" now also completes kits that lack their number/name textures (`_back`, `_leg`, `_name`...), copying the club's own from its first complete slot: a p4 exported without them showed black in game. It then re-registers those slots. Not verified in game (the cause of the black 4th kit is inferred from sider.log: p1-p3 had these textures, p4 had only the kit).
+
 ## 0.3.1
 - **4th kit of a new club now shows in game's menu**: UniColor.bin (the kit count the selection menus use) ignored the `4th` kind (and `GK2nd`), so a club with a p4 folder showed only 3 kits. They are now written (4th = code 3, GK2nd = 17: same pattern as the verified codes, not yet checked in game). "Fix kits of new clubs" also adds the missing kinds (p4/g2...) to clubs that were already registered, keeping their existing entries. Undo works as before.
 
