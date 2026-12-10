@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.5
+- Photo workshop: **Boundary points...** presets that delimit each zone: 6 per sleeve (top: shoulder seam / middle / cuff, bottom: armpit / middle / cuff), 4 for the collar (two high, two low) and 10 for the shirt outline (neck, shoulders, armpits, side seams, hem). Sleeves and collar are cut exactly between their points and flattened to their UV regions; the 10 shirt points also fit the photo to the 3D model. Sleeve and collar points are marked on the photo only; after each point the next one is selected.
+
 ## 0.2.4
 - Photo workshop: the left view is now the **3D shirt model of the game** (front / back, same pose as a product photo) instead of a flat blank shirt. Mark landmarks (banner = rectangle, logo = point) on the 3D shirt and on the photo.
 - The photo is projected onto the 3D model and unwrapped to the kit UV. The torso is a half cylinder in the UV, so a flat photo can no longer just be stretched: chest sponsors (e.g. "rosen") and crests now keep their size and position, also without landmarks.

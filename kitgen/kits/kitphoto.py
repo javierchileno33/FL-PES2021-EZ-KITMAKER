@@ -150,6 +150,7 @@ def generate_kit_from_photos(
     socks_rgb: tuple[int, int, int] | None = None,
     front_body: Image.Image | None = None,
     back_body: Image.Image | None = None,
+    overrides: dict[str, Image.Image] | None = None,
 ) -> Image.Image:
     """First photo = front (also gives sleeves and colours); an optional second photo = the back.
     ``front_body`` / ``back_body``: already fitted region images (see photofit) used instead of the automatic crop.
@@ -173,6 +174,9 @@ def generate_kit_from_photos(
         if sl is not None:
             r = kit21.REGIONS[region]
             kit.paste(sl.resize((r[2] - r[0], r[3] - r[1]), Image.LANCZOS), (r[0], r[1]))
+    for region, img in (overrides or {}).items():     # parts fitted with boundary points (photofit)
+        r = kit21.REGIONS[region]
+        kit.paste(img.convert("RGBA").resize((r[2] - r[0], r[3] - r[1]), Image.LANCZOS), (r[0], r[1]))
     return kit
 
 

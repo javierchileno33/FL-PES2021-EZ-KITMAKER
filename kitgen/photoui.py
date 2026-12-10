@@ -130,7 +130,8 @@ class PhotoWorkshop(QDialog):
         self.llist.currentRowChanged.connect(lambda *_: self.refresh())
         left.addWidget(self.llist, 1)
         row = QHBoxLayout()
-        for lbl, fn in (("Add preset...", self.add_preset), ("Custom...", self.add_custom), ("Remove", self.remove_landmark)):
+        for lbl, fn in (("Add preset...", self.add_preset), ("Boundary points...", self.add_boundary),
+                        ("Custom...", self.add_custom), ("Remove", self.remove_landmark)):
             bb = QPushButton(lbl)
             bb.clicked.connect(fn)
             row.addWidget(bb)
@@ -227,6 +228,24 @@ class PhotoWorkshop(QDialog):
             n, k, s = photofit.PRESETS[labels.index(c)]
             self._add_landmark(Landmark(n, k, s))
 
+    def add_boundary(self):
+        sets = photofit.boundary_sets()
+        labels = list(sets) + ["All of them (26 points)"]
+        c, ok = QInputDialog.getItem(self, "Boundary points", "Set to add (they delimit each zone so it is cut exactly):", labels, 0, False)
+        if not ok:
+            return
+        chosen = [lm for v in sets.values() for lm in v] if c == labels[-1] else sets[c]
+        first = None
+        for lm in chosen:
+            if not any(x.key == lm.key for x in self.landmarks):
+                self.landmarks.append(lm)
+                self.llist.addItem(QListWidgetItem())
+                if first is None:
+                    first = len(self.landmarks) - 1
+        if first is not None:
+            self.llist.setCurrentRow(first)
+        self.refresh()
+
     def add_custom(self):
         name, ok = QInputDialog.getText(self, "Landmark", "Name (e.g. Sleeve sponsor):")
         if not ok or not name.strip():
@@ -272,13 +291,25 @@ class PhotoWorkshop(QDialog):
         if lm is None:
             return
         if on_template:
+            if lm.photo_only:
+                return          # sleeve / collar edges only need the photo
             self.tmpl[lm.key] = pts
         else:
             i = self._photo_index(lm.side)
             if i is None:
                 return
             self.pmarks.setdefault(i, {})[lm.key] = pts
+        if self._done(lm):          # next landmark that still needs marks
+            row = self.llist.currentRow()
+            nxt = next((r for r in range(row + 1, len(self.landmarks)) if not self._done(self.landmarks[r])), None)
+            if nxt is not None:
+                self.llist.setCurrentRow(nxt)
         self.refresh()
+
+    def _done(self, lm: Landmark) -> bool:
+        pi = self._photo_index(lm.side)
+        on_photo = pi is not None and lm.key in self.pmarks.get(pi, {})
+        return on_photo and (lm.photo_only or lm.key in self.tmpl)
 
     def clear_marks(self):
         lm = self.current()
@@ -292,11 +323,9 @@ class PhotoWorkshop(QDialog):
         lm = self.current()
         for i, x in enumerate(self.landmarks):
             pi = self._photo_index(x.side)
-            done_t = x.key in self.tmpl
-            done_p = pi is not None and x.key in self.pmarks.get(pi, {})
             it = self.llist.item(i)
             if it:
-                it.setText(f"{'[x]' if done_t and done_p else '[ ]'} {x.name} - {'banner' if x.kind == 'rect' else 'logo'}, {x.side}")
+                it.setText(f"{'[x]' if self._done(x) else '[ ]'} {x.name}" + ("" if x.group else f" - {'banner' if x.kind == 'rect' else 'logo'}, {x.side}"))
         side = lm.side if lm else "front"
         self.c_tmpl.set_image(self._view(side))
         pi = self._photo_index(side)
@@ -310,6 +339,9 @@ class PhotoWorkshop(QDialog):
                               if pi is not None and x.side == side and x.key in self.pmarks.get(pi, {})]
         what = "drag a rectangle" if lm and lm.kind == "rect" else "click a point"
         self.hint.setText(
+            (f"Boundary point <b>{lm.name}</b>: click it on the <b>photo</b> (right). Showing it on the 3D shirt is optional; "
+             "it only helps you see which part it is. Keep the same order on both sleeves: seam, middle, cuff.")
+            if lm and lm.photo_only else
             f"Landmark <b>{lm.name}</b> ({side}): {what} on the 3D shirt where it goes, then {what} on the photo around the same thing. "
             "Two or more landmarks fit the photo to the model precisely (a banner counts as two points)."
             if lm else "Add photos, then add a landmark (e.g. Sponsor) and mark it on the shirt and on the photo. "

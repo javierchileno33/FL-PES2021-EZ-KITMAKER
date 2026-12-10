@@ -54,13 +54,21 @@ class UiTests(unittest.TestCase):
         w.src_photo.setChecked(True)
         w.rerender()
         self.assertIs(w.kit, w.base)
-        from kitgen import photoui
+        from kitgen import photoui, photofit
         dlg = photoui.PhotoWorkshop()
         dlg.add_image(ph, "front.png")
         dlg.add_image(ph, "back.png")
         dlg._add_landmark(photoui.Landmark("Sponsor", "rect", "front"))
         dlg._mark([(0.1, 0.3), (0.9, 0.5)], True)
         dlg._mark([(0.3, 0.3), (0.7, 0.5)], False)
+        dlg.generate()
+        self.assertEqual(dlg.result_kit.size, (2048, 2048))
+        sets = photofit.boundary_sets()
+        self.assertEqual(sum(len(v) for v in sets.values()), 26)
+        for lm in sets["Collar - 4 points"] + sets["Right sleeve (viewer's left) - 6 points"]:
+            dlg._add_landmark(lm)
+        for k, lm in enumerate([x for x in dlg.landmarks if x.photo_only]):
+            dlg.pmarks.setdefault(0, {})[lm.key] = [(0.2 + 0.05 * (k % 3), 0.3 + 0.05 * (k // 3))]
         dlg.generate()
         self.assertEqual(dlg.result_kit.size, (2048, 2048))
         dlg.close()

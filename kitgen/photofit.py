@@ -19,6 +19,22 @@ from .kits import kit21, kitphoto
 
 KINDS = (("rect", "Banner (rectangle)"), ("pin", "Logo (pin)"))
 SIDES = (("front", "Front"), ("back", "Back"))
+# Boundary points (Javier): delimit the zones so each is cut exactly. "Right" = wearer's right = viewer's left.
+_SLEEVE_PTS = ("top: shoulder seam", "top: middle", "top: cuff", "bottom: armpit", "bottom: middle", "bottom: cuff")
+
+
+def boundary_sets() -> dict[str, list[Landmark]]:
+    sets = {}
+    for grp, label in (("sleeve_right", "Right sleeve (viewer's left)"), ("sleeve_left", "Left sleeve (viewer's right)")):
+        sets[f"{label} - 6 points"] = [Landmark(f"{label.split(' (')[0]} {n}", "pin", "front", grp, True) for n in _SLEEVE_PTS]
+    sets["Collar - 4 points"] = [Landmark(f"Collar {n}", "pin", "front", "collar", True) for n in
+                                 ("high left", "high right", "low left", "low right")]
+    sets["Shirt outline - 10 points"] = [Landmark(f"Shirt {n}", "pin", "front", "body") for n in
+                                         ("neck centre", "shoulder left", "shoulder right", "armpit left", "armpit right",
+                                          "side seam left", "side seam right", "hem left", "hem right", "hem centre")]
+    return sets
+
+
 PRESETS = (("Sponsor", "rect", "front"), ("Maker mark", "pin", "front"), ("Crest", "pin", "front"),
            ("Back sponsor", "rect", "back"), ("Back collar logo", "pin", "back"))
 
@@ -28,6 +44,8 @@ class Landmark:
     name: str
     kind: str = "pin"      # "rect" | "pin"
     side: str = "front"    # "front" | "back"
+    group: str = ""        # boundary sets: "sleeve_right", "sleeve_left", "collar", "body"
+    photo_only: bool = False   # only needs the point on the photo (sleeve / collar edges)
 
     @property
     def key(self) -> str:
@@ -170,4 +188,55 @@ def generate(photos: list[Image.Image], roles: list[str], landmarks: list[Landma
         i = idx[side]
         if i is not None:
             bodies[side] = fit_side(photos[i], side, landmarks, tmpl_marks, photo_marks.get(i, {}), fill=main)
-    return kitphoto.generate_kit_from_photos([front], front_body=bodies["front"], back_body=bodies.get("back"))
+    parts = boundary_parts(front, landmarks, photo_marks.get(idx["front"], {}), main)
+    return kitphoto.generate_kit_from_photos([front], front_body=bodies["front"], back_body=bodies.get("back"),
+                                             overrides=parts)
+
+
+# --- zones cut with boundary points ---------------------------------------------------------
+
+def _poly(pts: np.ndarray, u: np.ndarray) -> np.ndarray:
+    """Points along a polyline (n,2) for u in 0..1."""
+    n = len(pts)
+    t = np.clip(u, 0, 1) * (n - 1)
+    i = np.clip(np.floor(t).astype(int), 0, n - 2)
+    f = (t - i)[:, None]
+    return pts[i] * (1 - f) + pts[i + 1] * f
+
+
+def unwrap_strip(photo: Image.Image, top: list, bottom: list, size: tuple[int, int], fill=(255, 255, 255)) -> Image.Image:
+    """The photo area between two edge polylines (normalised points), flattened to ``size``: columns follow
+    the edges (u), rows go from the top edge to the bottom edge (v)."""
+    bg = Image.new("RGBA", photo.size, (*fill, 255))
+    bg.alpha_composite(photo.convert("RGBA"))
+    arr = np.asarray(bg.convert("RGB"), np.float32)
+    ph, pw = arr.shape[:2]
+    w, h = size
+    sc = np.array([pw, ph], np.float64)
+    T, B = np.array(top, np.float64) * sc, np.array(bottom, np.float64) * sc
+    u = (np.arange(w) + 0.5) / w
+    v = ((np.arange(h) + 0.5) / h)[:, None, None]
+    tu, bu = _poly(T, u)[None, :, :], _poly(B, u)[None, :, :]
+    pts = tu + v * (bu - tu)
+    out = _bilinear(arr, pts[..., 0], pts[..., 1], fill)
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+
+
+def boundary_parts(photo: Image.Image, landmarks: list[Landmark], photo_marks: dict, fill) -> dict[str, Image.Image]:
+    """Sleeves and collar cut with their boundary points (only the sets that are fully marked)."""
+    from .kits import kit21
+    got = {}
+    for grp in ("sleeve_right", "sleeve_left", "collar"):
+        lms = [lm for lm in landmarks if lm.group == grp]
+        pts = [(photo_marks.get(lm.key) or [None])[0] for lm in lms]
+        if not lms or any(p is None for p in pts):
+            continue
+        r = kit21.REGIONS[grp]
+        size = (r[2] - r[0], r[3] - r[1])
+        if grp == "collar":
+            hl, hr, ll, lr = pts
+            got[grp] = unwrap_strip(photo, [hl, hr], [ll, lr], size, fill)
+        else:
+            strip = unwrap_strip(photo, pts[:3], pts[3:], size, fill)
+            got[grp] = strip.rotate(180) if grp == "sleeve_left" else strip   # shoulder at the UV edge nearest the body
+    return got
