@@ -1,10 +1,11 @@
-"""Fit jersey photos to the kit UV with landmarks the user marks on a blank shirt and on each photo.
+"""Fit jersey photos to the kit UV with landmarks the user marks on the 3D shirt and on each photo.
 
 A landmark is a *banner* (rectangle: sponsor stripe, chest band) or a *logo* (pin: maker mark, crest).
-Every landmark marked on both the blank shirt (normalised to the UV region) and a photo (normalised to
+Every landmark marked on both the 3D shirt (normalised to the cropped view) and a photo (normalised to
 the photo) gives matching points. From them the photo is scaled/shifted independently in x and y (least
-squares; one point only moves it, none = the automatic body crop). Banners are also cut from the photo and
-pasted exactly into their rectangle on the shirt.
+squares; one point only moves it, none = the automatic body crop). The marks are made on the 3D model of the
+shirt (as in game) and the photo is projected onto it, then unwrapped to the UV (the torso is a half cylinder,
+so a flat photo cannot just be stretched).
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from .kits import kit21, kitphoto
 
@@ -38,18 +39,64 @@ def region_size(side: str) -> tuple[int, int]:
     return x1 - x0, y1 - y0
 
 
-def blank_shirt(side: str) -> Image.Image:
-    """Blank shirt guide at the UV region size (neck notch at the top, sleeves implied)."""
-    w, h = region_size(side)
-    img = Image.new("RGB", (w, h), (246, 246, 246))
-    d = ImageDraw.Draw(img)
-    d.rectangle((0, 0, w - 1, h - 1), outline=(150, 150, 150), width=3)
-    r = int(w * 0.14)
-    d.pieslice((w // 2 - r, -r, w // 2 + r, r * (1 if side == "front" else 0.6) + r), 0, 180, fill=(210, 214, 220), outline=(150, 150, 150))
-    for f in (0.25, 0.5, 0.75):
-        d.line((0, h * f, w, h * f), fill=(225, 225, 225), width=1)
-        d.line((w * f, 0, w * f, h), fill=(225, 225, 225), width=1)
-    return img
+# --- the 3D view the user marks (the same model the game kit is wrapped on) -------------------
+# Rows of the torso mesh (uv y, height z, half-width rx); keep in sync with kitmesh.shirt_front / shirt_back.
+_FRONT_ROWS = ((940, 1.560, 0.080), (1040, 1.515, 0.180), (1170, 1.455, 0.222), (1340, 1.370, 0.205),
+               (1550, 1.200, 0.180), (1710, 1.060, 0.188), (1855, 0.960, 0.196))
+_BACK_ROWS = ((925, 1.560, 0.080), (820, 1.515, 0.180), (690, 1.455, 0.222), (520, 1.370, 0.205),
+              (310, 1.200, 0.180), (150, 1.060, 0.188), (20, 0.960, 0.196))
+RENDER = (420, 560)                 # full render of the model
+CROP = (105, 70, 315, 280)           # torso + sleeves part shown to the user
+_SCALE = min(RENDER[1] / 1.92, RENDER[0] / 1.18)
+_MODEL = None
+
+
+def template_view(side: str) -> Image.Image:
+    """3D model of the shirt seen from the front / back (as in game), cropped to the torso."""
+    global _MODEL
+    from .kits import kit3d
+    if _MODEL is None:
+        _MODEL = kit3d.Model()
+    from PIL import ImageDraw
+    tex = Image.new("RGB", (2048, 2048), (226, 229, 236))
+    d = ImageDraw.Draw(tex)
+    for k in range(0, 2048, 60):     # faint grid so the shape of the shirt reads
+        d.line((k, 0, k, 2048), fill=(190, 196, 208), width=2)
+        d.line((0, k, 2048, k), fill=(190, 196, 208), width=2)
+    arr = _MODEL.render(tex, 0.0 if side == "front" else 180.0, *RENDER)
+    return Image.fromarray(arr).crop(CROP).resize((630, 630), Image.BICUBIC)
+
+
+def view_to_model(nx: float, ny: float) -> tuple[float, float]:
+    """Normalised point of the template view -> (screen x, height z) in model units."""
+    px, py = CROP[0] + nx * (CROP[2] - CROP[0]), CROP[1] + ny * (CROP[3] - CROP[1])
+    return (px - RENDER[0] / 2.0) / _SCALE, 0.92 + (RENDER[1] / 2.0 - py) / _SCALE
+
+
+def region_model_coords(side: str) -> tuple[np.ndarray, np.ndarray]:
+    """For every pixel of the (upright) UV region: screen x and height z it has on the 3D shirt."""
+    rw, rh = region_size(side)
+    rows = sorted(_FRONT_ROWS if side == "front" else _BACK_ROWS)
+    ys, zs, rxs = (np.array(c, np.float64) for c in zip(*rows))
+    r = np.arange(rh, dtype=np.float64)
+    y_uv = (kit21.REGIONS["front"][1] + r) if side == "front" else (kit21.REGIONS["back"][1] + (rh - 1 - r))
+    z = np.interp(y_uv, ys, zs)
+    rx = np.interp(y_uv, ys, rxs)
+    t = (np.arange(rw, dtype=np.float64) + 0.5) / rw
+    sx = -rx[:, None] * np.cos(np.pi * t)[None, :]      # half-cylinder: even steps in angle, not in x
+    return sx, np.broadcast_to(z[:, None], sx.shape)
+
+
+def _bilinear(arr: np.ndarray, px: np.ndarray, py: np.ndarray, fill) -> np.ndarray:
+    h, w = arr.shape[:2]
+    out = np.empty(px.shape + (3,), np.float32)
+    inside = (px >= 0) & (px <= w - 1) & (py >= 0) & (py <= h - 1)
+    x0 = np.clip(np.floor(px).astype(int), 0, w - 2); y0 = np.clip(np.floor(py).astype(int), 0, h - 2)
+    fx = np.clip(px - x0, 0, 1)[..., None]; fy = np.clip(py - y0, 0, 1)[..., None]
+    a = arr[y0, x0]; b = arr[y0, x0 + 1]; c = arr[y0 + 1, x0]; d = arr[y0 + 1, x0 + 1]
+    out = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+    out[~inside] = fill
+    return out
 
 
 def _points(lm: Landmark, marks) -> list[tuple[float, float]]:
@@ -58,34 +105,39 @@ def _points(lm: Landmark, marks) -> list[tuple[float, float]]:
 
 
 def _fit_axis(src: list[float], dst: list[float], a0: float, b0: float) -> tuple[float, float]:
-    """photo coordinate -> region coordinate, dst = a*src + b. Starts from the automatic mapping (a0, b0)."""
+    """photo coordinate -> model coordinate, dst = a*src + b. Starts from the automatic mapping (a0, b0)."""
     if not src:
         return a0, b0
     s, t = np.array(src, np.float64), np.array(dst, np.float64)
     if len(s) >= 2 and np.ptp(s) > 8:
         a, b = np.polyfit(s, t, 1)
-        if 0.4 * a0 <= a <= 2.5 * a0:
+        if 0.4 <= a / a0 <= 2.5:
             return float(a), float(b)
     return a0, float(np.mean(t - a0 * s))
 
 
 def fit_side(photo: Image.Image, side: str, landmarks: list[Landmark], tmpl_marks: dict, photo_marks: dict,
              fill=(255, 255, 255)) -> Image.Image:
-    """Region-sized RGBA image of ``photo`` placed on the UV of ``side`` using the landmarks."""
+    """Region-sized RGBA image: the photo projected onto the 3D shirt and unwrapped to the UV of ``side``.
+    The photo is placed on the model with the landmarks (marked on the 3D view and on the photo)."""
     rw, rh = region_size(side)
     rgba = photo.convert("RGBA")
-    pw, ph = rgba.size
+    bg = Image.new("RGBA", rgba.size, (*fill, 255))
+    bg.alpha_composite(rgba)
+    arr = np.asarray(bg.convert("RGB"), np.float32)
+    ph, pw = arr.shape[:2]
     sil = kitphoto._silhouette(photo)
     if sil is None:
-        bx0, by0, bx1, by1 = int(pw * 0.19), 0, int(pw * 0.81), ph
+        bx0, bx1, by0, by1 = pw * 0.19, pw * 0.81, 0.0, float(ph)
     else:
         _r, fg, bb = sil
         bx0, bx1 = kitphoto._body_span(fg, bb)
         by0, by1 = bb[1], bb[3]
-    ax0, ay0 = rw / (bx1 - bx0), rh / (by1 - by0)
-    bx, by = -bx0 * ax0, -by0 * ay0
+    ax0 = 0.43 / (bx1 - bx0)                      # body width = 0.43 model units
+    bxx0 = -0.215 - ax0 * bx0
+    cz0 = (0.955 - 1.585) / (by1 - by0)           # shoulder line .. hem
+    dz0 = 1.585 - cz0 * by0
     sx, dx, sy, dy = [], [], [], []
-    rects = []
     for lm in landmarks:
         if lm.side != side:
             continue
@@ -93,22 +145,14 @@ def fit_side(photo: Image.Image, side: str, landmarks: list[Landmark], tmpl_mark
         if not t or len(t) != len(p):
             continue
         for (tx, ty), (px, py) in zip(t, p):
-            sx.append(px * pw); dx.append(tx * rw); sy.append(py * ph); dy.append(ty * rh)
-        if lm.kind == "rect" and len(t) == 2:
-            rects.append((t, p))
-    ax, bx = _fit_axis(sx, dx, ax0, bx)
-    ay, by = _fit_axis(sy, dy, ay0, by)
-    out = rgba.transform((rw, rh), Image.AFFINE, (1 / ax, 0, -bx / ax, 0, 1 / ay, -by / ay), resample=Image.BICUBIC)
-    flat = Image.new("RGBA", (rw, rh), (*fill, 255))
-    flat.alpha_composite(out)
-    for t, p in rects:   # banners: cut from the photo, pasted exactly in their rectangle
-        sx0, sx1 = sorted((p[0][0] * pw, p[1][0] * pw)); sy0, sy1 = sorted((p[0][1] * ph, p[1][1] * ph))
-        tx0, tx1 = sorted((t[0][0] * rw, t[1][0] * rw)); ty0, ty1 = sorted((t[0][1] * rh, t[1][1] * rh))
-        if sx1 - sx0 < 4 or sy1 - sy0 < 4 or tx1 - tx0 < 4 or ty1 - ty0 < 4:
-            continue
-        patch = rgba.crop((int(sx0), int(sy0), int(sx1), int(sy1))).resize((int(tx1 - tx0), int(ty1 - ty0)), Image.LANCZOS)
-        flat.alpha_composite(patch, (int(tx0), int(ty0)))
-    return flat
+            mx, mz = view_to_model(tx, ty)
+            sx.append(px * pw); dx.append(mx); sy.append(py * ph); dy.append(mz)
+    ax, bxx = _fit_axis(sx, dx, ax0, bxx0)
+    cz, dz = _fit_axis(sy, dy, cz0, dz0)
+    mxs, mzs = region_model_coords(side)
+    out = _bilinear(arr, (mxs - bxx) / ax, (mzs - dz) / cz, fill)
+    img = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+    return img
 
 
 def generate(photos: list[Image.Image], roles: list[str], landmarks: list[Landmark], tmpl_marks: dict,

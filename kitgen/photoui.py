@@ -142,7 +142,7 @@ class PhotoWorkshop(QDialog):
         self.hint.setWordWrap(True)
         right.addWidget(self.hint)
         cv = QHBoxLayout()
-        self.c_tmpl = MarkCanvas("Blank shirt (UV region)")
+        self.c_tmpl = MarkCanvas("3D shirt as in game")
         self.c_photo = MarkCanvas("Photo")
         self.c_tmpl.marked.connect(lambda pts: self._mark(pts, True))
         self.c_photo.marked.connect(lambda pts: self._mark(pts, False))
@@ -251,6 +251,13 @@ class PhotoWorkshop(QDialog):
         self.llist.takeItem(i)
         self.refresh()
 
+    _views: dict = {}
+
+    def _view(self, side: str) -> Image.Image:
+        if side not in self._views:
+            self._views[side] = photofit.template_view(side)
+        return self._views[side]
+
     def current(self) -> Landmark | None:
         i = self.llist.currentRow()
         return self.landmarks[i] if 0 <= i < len(self.landmarks) else None
@@ -291,7 +298,7 @@ class PhotoWorkshop(QDialog):
             if it:
                 it.setText(f"{'[x]' if done_t and done_p else '[ ]'} {x.name} - {'banner' if x.kind == 'rect' else 'logo'}, {x.side}")
         side = lm.side if lm else "front"
-        self.c_tmpl.set_image(photofit.blank_shirt(side))
+        self.c_tmpl.set_image(self._view(side))
         pi = self._photo_index(side)
         self.c_photo.set_image(self.photos[pi] if pi is not None else None)
         self.c_photo.title = f"Photo: {self.names[pi]}" if pi is not None else f"Photo ({side}): none chosen"
@@ -303,8 +310,8 @@ class PhotoWorkshop(QDialog):
                               if pi is not None and x.side == side and x.key in self.pmarks.get(pi, {})]
         what = "drag a rectangle" if lm and lm.kind == "rect" else "click a point"
         self.hint.setText(
-            f"Landmark <b>{lm.name}</b> ({side}): {what} on the blank shirt where it goes, then {what} on the photo around the same thing. "
-            "Two or more landmarks fit the photo precisely; banners are also cut out and pasted exactly."
+            f"Landmark <b>{lm.name}</b> ({side}): {what} on the 3D shirt where it goes, then {what} on the photo around the same thing. "
+            "Two or more landmarks fit the photo to the model precisely (a banner counts as two points)."
             if lm else "Add photos, then add a landmark (e.g. Sponsor) and mark it on the shirt and on the photo. "
                        "You can also generate with no landmarks (automatic fit).")
         for cv in (self.c_tmpl, self.c_photo):

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4
+- Photo workshop: the left view is now the **3D shirt model of the game** (front / back, same pose as a product photo) instead of a flat blank shirt. Mark landmarks (banner = rectangle, logo = point) on the 3D shirt and on the photo.
+- The photo is projected onto the 3D model and unwrapped to the kit UV. The torso is a half cylinder in the UV, so a flat photo can no longer just be stretched: chest sponsors (e.g. "rosen") and crests now keep their size and position, also without landmarks.
+
 ## 0.2.3
 - Full auto: **Photo workshop**. Add several photos and say which is Front, which is Back and which to ignore. Add landmarks (Sponsor, Maker mark, Crest, back sponsor, or custom), each a *banner* (drag a rectangle) or a *logo* (click a point). Mark each on a blank shirt and on the photo: the photo is scaled and shifted to match (least squares in x and y) and banners are cut out and pasted exactly into their rectangle. With no landmarks it uses the automatic fit of 0.2.2.
 
