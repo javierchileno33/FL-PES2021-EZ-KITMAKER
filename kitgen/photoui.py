@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import photofit
+from .kits import kitphoto
 from .photofit import Landmark
 from .ui import pil_to_pixmap
 
@@ -164,8 +165,14 @@ class PhotoWorkshop(QDialog):
         gen.setMinimumHeight(40)
         gen.setStyleSheet("QPushButton{background:#1565c0;color:white;font-weight:bold;border-radius:6px;padding:8px}")
         gen.clicked.connect(self.generate)
+        self.back_mode = QComboBox()
+        for k, lbl in kitphoto.BACK_MODES:
+            self.back_mode.addItem(lbl, k)
+        self.back_mode.setToolTip("Used only when no photo is set as Back.")
         row.addWidget(clear)
         row.addStretch(1)
+        row.addWidget(QLabel("No back photo:"))
+        row.addWidget(self.back_mode)
         row.addWidget(gen)
         right.addLayout(row)
         root.addLayout(right, 3)
@@ -410,7 +417,8 @@ class PhotoWorkshop(QDialog):
 
     def generate(self):
         try:
-            self.result_kit = photofit.generate(self.photos, self.role_list(), self.landmarks, self.tmpl, self.pmarks)
+            self.result_kit = photofit.generate(self.photos, self.role_list(), self.landmarks, self.tmpl, self.pmarks,
+                                                back_mode=self.back_mode.currentData())
         except Exception as exc:
             QMessageBox.warning(self, "Generate", str(exc))
             return

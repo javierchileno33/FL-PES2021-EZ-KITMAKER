@@ -144,6 +144,32 @@ def _colours(rgba: Image.Image, fg: np.ndarray):
     return main, accent
 
 
+BACK_MODES = (("pattern", "Pattern from the front (logos removed)"), ("plain", "Plain colour"), ("front", "Copy of the front"))
+
+
+def back_from_front(front_body: Image.Image, mode: str = "pattern") -> Image.Image | None:
+    """A back for a shirt photographed only from the front (upright, same size as the front region).
+
+    ``pattern``: rebuilds the shirt's own pattern without logos / sponsors. A hoops or plain shirt is the median
+    colour of each *row*, a vertically striped one the median of each *column* (the median ignores the minority
+    pixels that are the logos); whichever rebuilds the front better is used. Diagonal or graphic patterns are only
+    approximated (the closer of the two). ``front``: the front as it is. ``plain``: None (caller fills the colour)."""
+    if mode == "front":
+        return front_body.convert("RGBA")
+    if mode != "pattern":
+        return None
+    a = np.asarray(front_body.convert("RGB"), np.float32)
+    h, w = a.shape[:2]
+    m = max(2, int(w * 0.16))
+    edge = np.concatenate([a[:, :m], a[:, w - m:]], axis=1)          # logos sit in the middle: the sides are clean
+    rows = np.repeat(np.median(edge, axis=1, keepdims=True), w, axis=1)
+    cols = np.repeat(np.median(a, axis=0, keepdims=True), h, axis=0)
+    er = np.mean(np.abs(edge - np.concatenate([rows[:, :m], rows[:, w - m:]], axis=1)))
+    ec = np.mean(np.abs(edge - np.concatenate([cols[:, :m], cols[:, w - m:]], axis=1)))
+    out = rows if er <= ec else cols
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+
+
 def generate_kit_from_photos(
     photos: list[Image.Image],
     shorts_rgb: tuple[int, int, int] | None = None,
@@ -151,6 +177,7 @@ def generate_kit_from_photos(
     front_body: Image.Image | None = None,
     back_body: Image.Image | None = None,
     overrides: dict[str, Image.Image] | None = None,
+    back_mode: str = "pattern",
 ) -> Image.Image:
     """First photo = front (also gives sleeves and colours); an optional second photo = the back.
     ``front_body`` / ``back_body``: already fitted region images (see photofit) used instead of the automatic crop.
@@ -162,13 +189,16 @@ def generate_kit_from_photos(
                           socks_rgb=socks_rgb or accent, accent_rgb=accent)
     fx0, fy0, fx1, fy1 = kit21.REGIONS["front"]
     kit.paste(front_body or _body_crop(front).resize((fx1 - fx0, fy1 - fy0), Image.LANCZOS), (fx0, fy0))
+    bx0, by0, bx1, by1 = kit21.REGIONS["back"]
     if back_body is not None or len(photos) > 1:
-        bx0, by0, bx1, by1 = kit21.REGIONS["back"]
         back = back_body or _body_crop(photos[1]).resize((bx1 - bx0, by1 - by0), Image.LANCZOS)
         kit.paste(back.rotate(180), (bx0, by0))
-    else:
-        bx0, by0, bx1, by1 = kit21.REGIONS["back"]
-        kit.paste(Image.new("RGBA", (bx1 - bx0, by1 - by0), (*main, 255)), (bx0, by0))
+    else:      # only a front photo: build the back from it
+        src = (front_body or _body_crop(front)).convert("RGBA").resize((bx1 - bx0, by1 - by0), Image.LANCZOS)
+        back = back_from_front(src, back_mode)
+        if back is None:
+            back = Image.new("RGBA", (bx1 - bx0, by1 - by0), (*main, 255))
+        kit.paste(back.rotate(180), (bx0, by0))
     for region, left in (("sleeve_right", True), ("sleeve_left", False)):
         sl = _sleeve(front, left, main)
         if sl is not None:

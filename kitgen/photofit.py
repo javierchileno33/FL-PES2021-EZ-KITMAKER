@@ -177,7 +177,7 @@ def fit_side(photo: Image.Image, side: str, landmarks: list[Landmark], tmpl_mark
 
 
 def generate(photos: list[Image.Image], roles: list[str], landmarks: list[Landmark], tmpl_marks: dict,
-             photo_marks: dict[int, dict]) -> Image.Image:
+             photo_marks: dict[int, dict], back_mode: str = "pattern") -> Image.Image:
     """Kit texture from the photos. ``roles[i]`` is 'front', 'back' or 'ignore'; the first of each role is used.
     ``tmpl_marks[key]`` and ``photo_marks[i][key]`` hold normalised points for each landmark key."""
     def best(role: str):
@@ -196,7 +196,7 @@ def generate(photos: list[Image.Image], roles: list[str], landmarks: list[Landma
             bodies[side] = fit_side(photos[i], side, landmarks, tmpl_marks, photo_marks.get(i, {}), fill=main)
     parts = boundary_parts(front, landmarks, photo_marks.get(idx["front"], {}), main)
     return kitphoto.generate_kit_from_photos([front], front_body=bodies["front"], back_body=bodies.get("back"),
-                                             overrides=parts)
+                                             overrides=parts, back_mode=back_mode)
 
 
 # --- zones cut with boundary points ---------------------------------------------------------

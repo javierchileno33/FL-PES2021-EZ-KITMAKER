@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.5
+- **Shirts with only a front photo get a back built from it**: the shirt's own pattern without logos or sponsors (hoops, plain and vertical stripes are rebuilt well; diagonal or graphic patterns are only approximated). The Photo workshop has a **"No back photo:"** selector (pattern from the front / plain colour / copy of the front); loading photos in Full auto uses the pattern. The name and number are not drawn on the back (they come from the font textures); back sponsors can be added in the Photo workshop with a *Back sponsor* landmark and a back photo, or in PES KitLab.
+
 ## 0.4.4
 - **Refine in PES KitLab opens the new kit**: PES KitLab keeps its own saved copy of every club it has worked on, and opened that older copy instead of the kit just installed. After installing, the button now offers to move that older saved copy aside (to `KitCreatorData\\_replaced`, nothing is deleted) so KitLab reads the freshly installed kit. If you answer No to the install question, KitLab opens as before.
 
