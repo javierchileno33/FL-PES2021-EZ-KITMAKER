@@ -24,7 +24,7 @@ SHAPES = ("Straight", "Light curve", "Medium curve", "Extreme curve")
 class AutoWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(f"FL / PES 2021 Kit Generator {VERSION} - Full auto")
+        self.setWindowTitle(f"EZ KITMAKER {VERSION} - Full auto")
         self.resize(1360, 860)
         self.session = None
         self.kit: Image.Image = design.render(design.KitDesign())

@@ -1,4 +1,4 @@
-"""FL Kit Generator 3D studio inside Blender 4.x/5.x (2048x2048 PES 2021 / Football Life UV)."""
+"""EZ KITMAKER 3D studio inside Blender 4.x/5.x (2048x2048 PES 2021 / Football Life UV)."""
 
 import math
 import os
@@ -48,7 +48,7 @@ def new_object(name, grids, material):
 
 class FLOTPE_OT_Save(bpy.types.Operator):
     bl_idname = "flotpe.save"
-    bl_label = "Save to Kit Generator"
+    bl_label = "Save to EZ KITMAKER"
 
     def execute(self, context):
         IMAGE[0].save()

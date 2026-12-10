@@ -23,5 +23,5 @@ Only these things differ from upstream:
   (`write_our_section_exclusive` in `src-tauri/src/game/kitserver.rs`). "Restore original" switches the row back on.
 - Not copied: the scoreboard UI-verification scripts (`scripts/ui-verify`), the docs and screenshots.
 
-The app is built by `.github/workflows/release.yml` (Windows, Tauri 2) and bundled in FL / PES 2021 Kit Generator.
+The app is built by `.github/workflows/release.yml` (Windows, Tauri 2) and bundled in EZ KITMAKER.
 Questions about PES KitLab itself belong to upstream; do not bother its author with problems of this edition.

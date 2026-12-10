@@ -1,4 +1,4 @@
-"""FL / PES 2021 Kit Generator: mode chooser and widgets shared by Full auto and Manual (PySide6)."""
+"""EZ KITMAKER: mode chooser and widgets shared by Full auto and Manual (PySide6)."""
 
 from __future__ import annotations
 
@@ -132,7 +132,7 @@ class ModeDialog(QDialog):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(f"FL / PES 2021 Kit Generator {VERSION}")
+        self.setWindowTitle(f"EZ KITMAKER {VERSION}")
         self.choice = ""
         v = QVBoxLayout(self)
         v.addWidget(QLabel("<h2>How do you want to make the kit?</h2>"))
@@ -156,7 +156,7 @@ class ModeDialog(QDialog):
 
 def main(mode: str = ""):
     app = QApplication(sys.argv)
-    app.setApplicationName("FL Kit Generator")
+    app.setApplicationName("EZ KITMAKER")
     mode = mode or os.environ.get("FL_KITGEN_MODE", "")
     if mode not in ("auto", "manual"):
         dlg = ModeDialog()

@@ -1,4 +1,4 @@
-# FL / PES 2021 Kit Generator
+# EZ KITMAKER (formerly FL / PES 2021 Kit Generator)
 
 Creador de camisetas para **SP Football Life 2027** y **PES 2021** (Sider Kitserver). Programa independiente, separado de FL: OTPE (ahora Misc. Editor), con la misma lógica que el AI Face Generator.
 

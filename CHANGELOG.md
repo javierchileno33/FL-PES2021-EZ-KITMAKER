@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.0
+- **FL / PES 2021 Kit Generator is now EZ KITMAKER** and the version counter restarts at 0.1.0 (last Kit Generator build was 0.4.5; every entry below is the history before the rename). The exe is `EZ.KITMAKER.<version>.exe` and releases use the tag `ez-v<version>` (old `v0.x` tags are the pre-rename Kit Generator builds). The data folder `%APPDATA%\FLKitGenerator` (undo history, PES KitLab) and the `# FL Kit Generator` markers in `map.txt` keep their names, so Undo and kits installed before keep working. No functional changes.
+
 ## 0.4.5
 - **Shirts with only a front photo get a back built from it**: the shirt's own pattern without logos or sponsors (hoops, plain and vertical stripes are rebuilt well; diagonal or graphic patterns are only approximated). The Photo workshop has a **"No back photo:"** selector (pattern from the front / plain colour / copy of the front); loading photos in Full auto uses the pattern. The name and number are not drawn on the back (they come from the font textures); back sponsors can be added in the Photo workshop with a *Back sponsor* landmark and a back photo, or in PES KitLab.
 

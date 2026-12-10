@@ -29,7 +29,7 @@ ABOUT = (
 class ManualHub(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(f"FL / PES 2021 Kit Generator {VERSION} - Manual")
+        self.setWindowTitle(f"EZ KITMAKER {VERSION} - Manual")
         self.resize(900, 760)
         self.session = None
         self._thread = None

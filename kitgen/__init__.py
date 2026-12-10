@@ -1,4 +1,4 @@
-"""FL / PES 2021 Kit Generator."""
+"""EZ KITMAKER."""
 import os
 import sys
 

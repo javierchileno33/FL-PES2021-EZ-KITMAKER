@@ -1,4 +1,4 @@
-# Builds FL.Kit.Generator.<version>.exe on Windows. On main it is published as the latest GitHub release.
+# Builds EZ.KITMAKER.<version>.exe on Windows. On main it is published as the latest GitHub release.
 name: Release
 
 on:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   kitlab:
-    # PES KitLab (Kit Generator edition, folder kitlab/): Tauri 2 app bundled in the Kit Generator exe.
+    # PES KitLab (Kit Generator edition, folder kitlab/): Tauri 2 app bundled in the EZ KITMAKER exe.
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -61,7 +61,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "${{ github.ref }}" = "refs/heads/main" ] && gh release view "v${{ steps.v.outputs.ver }}" > /dev/null 2>&1; then
+          if [ "${{ github.ref }}" = "refs/heads/main" ] && gh release view "ez-v${{ steps.v.outputs.ver }}" > /dev/null 2>&1; then
             echo "exists=1" >> "$GITHUB_OUTPUT"
           else
             echo "exists=0" >> "$GITHUB_OUTPUT"
@@ -94,14 +94,14 @@ jobs:
           --add-data "kitlab/LICENSE.md;kitlab"
           --add-data "kitlab/FORK-NOTICE.md;kitlab"
           --exclude-module tkinter
-          --name "FL.Kit.Generator.${{ steps.v.outputs.ver }}"
+          --name "EZ.KITMAKER.${{ steps.v.outputs.ver }}"
           app.py
 
       - name: Upload build
         if: steps.chk.outputs.exists == '0'
         uses: actions/upload-artifact@v4
         with:
-          name: FL.Kit.Generator.${{ steps.v.outputs.ver }}
+          name: EZ.KITMAKER.${{ steps.v.outputs.ver }}
           path: dist/*.exe
 
       - name: Release
@@ -112,5 +112,5 @@ jobs:
         run: |
           python scripts/notes.py "${{ steps.v.outputs.ver }}" > notes.md
           python -c "import glob,hashlib; f=glob.glob('dist/*.exe')[0]; print('\nSHA-256: ' + hashlib.sha256(open(f,'rb').read()).hexdigest())" >> notes.md
-          gh release create "v${{ steps.v.outputs.ver }}" "dist/FL.Kit.Generator.${{ steps.v.outputs.ver }}.exe" \
-            --title "FL / PES 2021 Kit Generator ${{ steps.v.outputs.ver }}" --notes-file notes.md --latest
+          gh release create "ez-v${{ steps.v.outputs.ver }}" "dist/EZ.KITMAKER.${{ steps.v.outputs.ver }}.exe" \
+            --title "EZ KITMAKER ${{ steps.v.outputs.ver }}" --notes-file notes.md --latest

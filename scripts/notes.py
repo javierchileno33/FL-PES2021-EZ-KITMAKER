@@ -14,7 +14,7 @@ def main():
                 continue
             if inside:
                 out.append(line)
-    print("\n".join(out).strip() or f"FL / PES 2021 Kit Generator {ver}")
+    print("\n".join(out).strip() or f"EZ KITMAKER {ver}")
 
 
 if __name__ == "__main__":
