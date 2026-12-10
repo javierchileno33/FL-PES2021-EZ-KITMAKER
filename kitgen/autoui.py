@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QScrollArea, QSpinBox, QSplitter, QVBoxLayout, QWidget,
 )
 
-from . import VERSION, auto, design, detect, install, numbers
+from . import VERSION, auto, design, detect, install, kitlab, numbers
 from .core import kitreg
 from .kits import kitmaker, kitphoto
 from .ui import SLOT_LABELS, ColourButton, Kit3DCanvas, Loader, pil_to_pixmap
@@ -278,13 +278,20 @@ class AutoWindow(QMainWindow):
         self.b_install.setMinimumHeight(44)
         self.b_install.setStyleSheet("QPushButton{background:#1565c0;color:white;font-weight:bold;border-radius:6px;padding:8px}"
                                      "QPushButton:hover{background:#1976d2}")
-        self.b_install.clicked.connect(self.install_kit)
+        self.b_install.clicked.connect(lambda _=False: self.install_kit())
         b_undo = QPushButton("Undo an install...")
         b_undo.clicked.connect(self.undo_install)
         b_png = QPushButton("Export PNG...")
         b_png.clicked.connect(self.export_png)
+        b_kl = QPushButton("REFINE IN PES KITLAB...")
+        b_kl.setMinimumHeight(44)
+        b_kl.setToolTip("Opens PES KitLab (Manual editor) to refine details, names and numbers of the installed kit.")
+        b_kl.setStyleSheet("QPushButton{background:#2e7d32;color:white;font-weight:bold;border-radius:6px;padding:8px}"
+                           "QPushButton:hover{background:#388e3c}")
+        b_kl.clicked.connect(self.refine_in_kitlab)
         h.addWidget(self.all_slots)
         h.addWidget(self.b_install, 2)
+        h.addWidget(b_kl, 2)
         h.addWidget(b_undo)
         h.addWidget(b_png)
         return h
@@ -577,7 +584,41 @@ class AutoWindow(QMainWindow):
             self.kit.save(p)
 
     # --- install ------------------------------------------------------------------------
-    def install_kit(self):
+    def refine_in_kitlab(self):
+        """Open PES KitLab to refine the kit (names, numbers, details). KitLab has no command line to jump to a
+        team, so the message says which club and slot to pick; closing it registers new clubs like Manual does."""
+        tid, name = self.team()
+        if tid is not None and self.session and self.session.sider_dir:
+            r = QMessageBox.question(self, "Refine in PES KitLab",
+                                     f"Install this kit ({self.slot()}) for {name} first, so it is the one you refine?",
+                                     QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel)
+            if r == QMessageBox.Cancel:
+                return
+            if r == QMessageBox.Yes:
+                self.install_kit(ask=False)
+        try:
+            self._kitlab_proc = kitlab.launch()
+        except Exception as exc:
+            QMessageBox.critical(self, "PES KitLab", str(exc))
+            return
+        where = f"{name} (#{tid}), slot {self.slot()}" if tid is not None else "your club"
+        self.status.showMessage(f"PES KitLab opened: pick {where} in the Kits tab, then Editor. Closing it registers new clubs for the kit-server.")
+        t = QTimer(self, interval=1500)
+        def poll():
+            if self._kitlab_proc is not None and self._kitlab_proc.poll() is not None:
+                self._kitlab_proc = None
+                t.stop()
+                try:
+                    if self.session and self.session.sider_dir:
+                        self.session.kits.refresh_sider_map()
+                        kitreg.repair_all(self.session)
+                except Exception as exc:
+                    self.status.showMessage(f"PES KitLab closed. Could not register new clubs: {exc}")
+        t.timeout.connect(poll)
+        t.start()
+        self._kitlab_timer = t
+
+    def install_kit(self, ask: bool = True):
         tid, name = self.team()
         if tid is None:
             QMessageBox.information(self, "Install", "Pick a club first.")
@@ -586,8 +627,8 @@ class AutoWindow(QMainWindow):
             QMessageBox.warning(self, "Install", "No SiderAddons folder found for this game.")
             return
         slots = list(auto.INSTALL_ALL_SLOTS) if self.all_slots.isChecked() else [self.slot()]
-        if QMessageBox.question(self, "Install kit", f"Install {', '.join(slots)} for {name} ({tid})?\n\n"
-                                "Every file it changes is backed up first; 'Undo an install...' puts everything back.") != QMessageBox.Yes:
+        if ask and QMessageBox.question(self, "Install kit", f"Install {', '.join(slots)} for {name} ({tid})?\n\n"
+                                        "Every file it changes is backed up first; 'Undo an install...' puts everything back.") != QMessageBox.Yes:
             return
         self.design.use_game_crest = self.c_crest.isChecked()
         main, second = auto.crest_colours(self.crest())

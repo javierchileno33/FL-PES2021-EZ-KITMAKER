@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.2
+- Full auto: new **REFINE IN PES KITLAB...** button. It offers to install the current kit first, opens PES KitLab (Manual editor) and tells you which club and slot to pick; when KitLab closes, new clubs are registered for the kit-server. KitLab has no command line to open a given team, so the club is picked there by hand.
+
 ## 0.4.1
 - Full auto no longer edits the **name and number** (typography, position, size, chest number): the controls are gone so that this is always done in Manual (PES KitLab, *Numbers* tab). The kit is still installed with the club's current name/number fonts (or those of its other slots).
 - Manual: the **Blender** buttons (paint in Blender, open a PNG in Blender, install the Blender PNG) were removed. Fix kits of new clubs, Undo, UV test kit and Open kits folder stay.
