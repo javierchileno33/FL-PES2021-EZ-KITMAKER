@@ -390,7 +390,7 @@ class PhotoWorkshop(QDialog):
         what = "drag a rectangle" if lm and lm.kind == "rect" else "click a point"
         total = len(self.landmarks)
         prog = f"<b>[{sum(1 for x in self.landmarks if self._done(x))}/{total} marked]</b> " if total else ""
-        self.hint.setText(prog + ((
+        self.hint.setText(prog + (
             (f"Boundary point <b>{lm.name}</b>: click where it is on the <b>photo</b> (right); you can also click it on the 3D shirt (left) to see "
              "which part it is, but only the photo click is needed. After each point the next one is selected.")
             if lm and lm.photo_only else
