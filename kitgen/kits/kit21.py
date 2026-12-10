@@ -27,6 +27,10 @@ def plain_kit(
     """Create a clean 2048x2048 RGBA kit texture with base colours for shirt, shorts, socks, and collar."""
     img = Image.new("RGBA", (W, H), (*shirt_rgb, 255))
     d = ImageDraw.Draw(img)
+    # the game's shorts use more of the texture than the two marked rectangles: fill the whole lower
+    # side strips with the shorts colour so the shirt colour does not bleed onto them
+    d.rectangle((0, 1190, 632, H), fill=(*shorts_rgb, 255))
+    d.rectangle((1418, 1190, W, H), fill=(*shorts_rgb, 255))
     for k in ("shorts_right", "shorts_left"):
         d.rectangle(REGIONS[k], fill=(*shorts_rgb, 255))
     for k in ("sock_right", "sock_left"):
