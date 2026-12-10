@@ -130,7 +130,7 @@ class PhotoWorkshop(QDialog):
         self.llist.currentRowChanged.connect(lambda *_: self.refresh())
         left.addWidget(self.llist, 1)
         row = QHBoxLayout()
-        for lbl, fn in (("Add preset...", self.add_preset), ("Boundary points...", self.add_boundary),
+        for lbl, fn in (("Add preset...", self.add_preset), ("Add boundary points...", self.add_boundary),
                         ("Custom...", self.add_custom), ("Remove", self.remove_landmark)):
             bb = QPushButton(lbl)
             bb.clicked.connect(fn)
@@ -291,9 +291,7 @@ class PhotoWorkshop(QDialog):
         if lm is None:
             return
         if on_template:
-            if lm.photo_only:
-                return          # sleeve / collar edges only need the photo
-            self.tmpl[lm.key] = pts
+            self.tmpl[lm.key] = pts      # for sleeve / collar points this only shows which part it is
         else:
             i = self._photo_index(lm.side)
             if i is None:
@@ -339,12 +337,13 @@ class PhotoWorkshop(QDialog):
                               if pi is not None and x.side == side and x.key in self.pmarks.get(pi, {})]
         what = "drag a rectangle" if lm and lm.kind == "rect" else "click a point"
         self.hint.setText(
-            (f"Boundary point <b>{lm.name}</b>: click it on the <b>photo</b> (right). Showing it on the 3D shirt is optional; "
-             "it only helps you see which part it is. Keep the same order on both sleeves: seam, middle, cuff.")
+            (f"Boundary point <b>{lm.name}</b>: click where it is on the <b>photo</b> (right); you can also click it on the 3D shirt (left) to see "
+             "which part it is, but only the photo click is needed. After each point the next one is selected.")
             if lm and lm.photo_only else
             f"Landmark <b>{lm.name}</b> ({side}): {what} on the 3D shirt where it goes, then {what} on the photo around the same thing. "
             "Two or more landmarks fit the photo to the model precisely (a banner counts as two points)."
-            if lm else "Add photos, then add a landmark (e.g. Sponsor) and mark it on the shirt and on the photo. "
+            if lm else "1) Add photos and set Front / Back.  2) Press 'Add boundary points...' (sleeves, collar, shirt outline) "
+                       "or 'Add preset...' (sponsor, maker mark, crest) and click each point on the 3D shirt and on the photo.  "
                        "You can also generate with no landmarks (automatic fit).")
         for cv in (self.c_tmpl, self.c_photo):
             cv.update()
