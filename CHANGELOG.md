@@ -6,6 +6,9 @@
 - The old manual designer was removed; its photo-to-kit is part of Full auto, which is unchanged.
 - Fixes in the PES KitLab edition: clubs injected by Misc. Editor / MEGA EDITOR (folder FLOTPE) are filed under their country instead of a "FLOTPE" league; kits exported for teams whose `map.txt` row comes from a pack (GigaPack...) now switch that row off (reversibly), so the edit really reaches the game; closing PES KitLab registers new clubs in UniformParameter.bin automatically.
 - `THIRD_PARTY.md` and the README credit PES KitLab and its licence.
+## 0.2.6
+- Photo workshop: the sleeve and collar boundary points can now be clicked on the 3D shirt as well as on the photo (before, a click on the 3D shirt did nothing and it looked as if the points could not be placed). Only the photo click is needed for them; the 3D click just shows which part it is.
+- The button is now **Add boundary points...** and the empty-state hint explains the steps.
 
 ## 0.2.5
 - Photo workshop: **Boundary points...** presets that delimit each zone: 6 per sleeve (top: shoulder seam / middle / cuff, bottom: armpit / middle / cuff), 4 for the collar (two high, two low) and 10 for the shirt outline (neck, shoulders, armpits, side seams, hem). Sleeves and collar are cut exactly between their points and flattened to their UV regions; the 10 shirt points also fit the photo to the 3D model. Sleeve and collar points are marked on the photo only; after each point the next one is selected.
