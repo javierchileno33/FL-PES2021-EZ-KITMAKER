@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1
+- **4th kit of a new club now shows in game's menu**: UniColor.bin (the kit count the selection menus use) ignored the `4th` kind (and `GK2nd`), so a club with a p4 folder showed only 3 kits. They are now written (4th = code 3, GK2nd = 17: same pattern as the verified codes, not yet checked in game). "Fix kits of new clubs" also adds the missing kinds (p4/g2...) to clubs that were already registered, keeping their existing entries. Undo works as before.
+
 ## 0.3.0
 - **Manual mode is now PES KitLab** (by bacoinz, PolyForm Noncommercial 1.0.0), bundled in the exe: layers, the game's 3D model, designs, 133 collars, numbers and export to the Kitserver. English by default, with its language selector. This edition (`kitlab/`) only changes the default language and turns off the update check against the original repository.
 - Manual keeps what PES KitLab does not have: **paint in Blender** (the club's kit or a PNG) and install the painted PNG, **Fix kits of new clubs**, **Undo an install**, **UV test kit**.

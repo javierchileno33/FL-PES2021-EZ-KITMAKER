@@ -221,6 +221,7 @@ def write_club_kits(
     dst_tid: int,
     slot_tex_files: dict[str, dict[str, bytes]],
     template_tid: int = TEMPLATE_TID,
+    merge: bool = False,
 ) -> list[str]:
     """Write realUni definitions + FTEX textures for ``dst_tid`` and register them in
     UniformParameter.bin so the engine, Edit Mode and Sider's kits.lua all see the club as licensed.
@@ -233,7 +234,7 @@ def write_club_kits(
     up = load_uniparam(session)
     tmpl = template_blobs(session, up, template_tid)
 
-    blobs: dict[str, bytes] = {}
+    blobs: dict[str, bytes] = dict(up.team_entries(dst_tid)) if merge else {}
     for slot, files in slot_tex_files.items():
         kind = SLOT_TO_KIND.get(slot.lower())
         if not kind:
@@ -306,13 +307,27 @@ def read_sider_slots(folder: str) -> dict[str, dict[str, bytes]]:
     return out
 
 
+def add_missing_kits(session, tid: int, slots: dict, up=None) -> list[str]:
+    """A registered club whose Kitserver folder has slots (e.g. p4, g2) the engine does not know yet:
+    add just those kinds (keeping the existing entries) so UniColor's kit count includes them.
+    The game only applies Kitserver kit N when it defines kit N, so a 4th kit needs this."""
+    if tid < 65536:  # licensed clubs: leave the game's own definitions alone
+        return []
+    up = up or load_uniparam(session)
+    have = {k.replace("_realUni", "") for k in up.team_entries(tid)}
+    missing = {sl: f for sl, f in slots.items() if SLOT_TO_KIND.get(sl.lower()) and SLOT_TO_KIND[sl.lower()] not in have}
+    if not missing:
+        return []
+    return write_club_kits(session, tid, missing, merge=True)
+
+
 def ensure_registered(session, tid: int, sider_folder: str | None = None) -> list[str]:
     """Register ``tid`` if UniformParameter.bin has no entry for it. Uses the club's Kitserver
     textures when available, else lends the template kit (Kitserver then replaces it in game)."""
     up = load_uniparam(session)
-    if up.has_team(tid):
-        return []
     slots = read_sider_slots(sider_folder) if sider_folder else {}
+    if up.has_team(tid):
+        return add_missing_kits(session, tid, slots, up)
     if slots:
         return write_club_kits(session, tid, slots)
     tmpl = template_blobs(session, up)
@@ -349,8 +364,6 @@ def repair_all(session, only_in_db: bool = True) -> list[int]:
     for tid, folder in sorted(session.kits.sider_map.items()):
         if only_in_db and tid not in session.db.teams:
             continue
-        if up.has_team(tid):
-            continue
-        ensure_registered(session, tid, folder)
-        fixed.append(tid)
+        if ensure_registered(session, tid, folder):
+            fixed.append(tid)
     return fixed

@@ -50,10 +50,11 @@ KIND_ORDER = (
     "1st", "2nd", "3rd", "4th", "GK1st", "GK2nd",
 )
 
-# UniColor kind codes (verified for 1st/2nd/3rd/GK1st only).
+# UniColor kind codes (verified for 1st/2nd/3rd/GK1st only; 4th=3 and GK2nd=17 follow the same
+# pattern but are UNVERIFIED -- without them a 4th kit never reached the count and the menu showed 3).
 UC_REC = 85
 UC_SLOTS = 10
-UC_KIND = {"1st": 0, "2nd": 1, "3rd": 2, "GK1st": 16}
+UC_KIND = {"1st": 0, "2nd": 1, "3rd": 2, "4th": 3, "GK1st": 16, "GK2nd": 17}
 
 REALUNI_SIZE = 120
 NAMES_AT = 40
