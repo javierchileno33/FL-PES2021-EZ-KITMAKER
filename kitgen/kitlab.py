@@ -51,7 +51,11 @@ def ensure_installed(install_dir: str = INSTALL_DIR) -> str:
     dst = os.path.join(install_dir, "PES-KitLab.exe")
     stamp = dst + ".sha256"
     digest = _sha(src)
-    if not (os.path.isfile(dst) and os.path.isfile(stamp) and open(stamp, encoding="ascii").read().strip() == digest):
+    known = ""
+    if os.path.isfile(stamp):
+        with open(stamp, encoding="ascii") as fh:
+            known = fh.read().strip()
+    if not (os.path.isfile(dst) and known == digest):
         shutil.copyfile(src, dst)
         with open(stamp, "w", encoding="ascii") as fh:
             fh.write(digest)

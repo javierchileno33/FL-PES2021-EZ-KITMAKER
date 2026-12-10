@@ -110,12 +110,14 @@ class PhotoWorkshop(QDialog):
         self.tmpl: dict = {}
         self.pmarks: dict[int, dict] = {}
         self.result_kit: Image.Image | None = None
+        self._view_side = "front"
+        self._sync = False
 
         root = QHBoxLayout(self)
         left = QVBoxLayout()
         left.addWidget(QLabel("<b>1. Photos</b> - say which is the front and which the back"))
         self.plist = QListWidget()
-        self.plist.currentRowChanged.connect(lambda *_: self.refresh())
+        self.plist.currentRowChanged.connect(lambda *_: self._on_photo_selected())
         left.addWidget(self.plist, 1)
         row = QHBoxLayout()
         b = QPushButton("Add photos...")
@@ -127,8 +129,13 @@ class PhotoWorkshop(QDialog):
         left.addLayout(row)
         left.addWidget(QLabel("<b>2. Landmarks</b> - where things go (sponsor, maker mark...)"))
         self.llist = QListWidget()
-        self.llist.currentRowChanged.connect(lambda *_: self.refresh())
+        self.llist.currentRowChanged.connect(lambda *_: self._on_landmark_selected())
         left.addWidget(self.llist, 1)
+        self.b_full = QPushButton("FULL BOUNDARY POINTS MARKING (guided, all points)")
+        self.b_full.setToolTip("Adds every boundary point (both sleeves, collar, shirt front and back) and walks you through them one by one.")
+        self.b_full.setStyleSheet("QPushButton{background:#2e7d32;color:white;font-weight:bold;padding:6px;border-radius:5px}")
+        self.b_full.clicked.connect(self.full_marking)
+        left.addWidget(self.b_full)
         row = QHBoxLayout()
         for lbl, fn in (("Add preset...", self.add_preset), ("Add boundary points...", self.add_boundary),
                         ("Custom...", self.add_custom), ("Remove", self.remove_landmark)):
@@ -184,7 +191,7 @@ class PhotoWorkshop(QDialog):
             cb.addItem(lbl, k)
         # first photo = front, second = back, others ignored (changeable)
         cb.setCurrentIndex(min(len(self.photos) - 1, 2))
-        cb.currentIndexChanged.connect(lambda *_: self.refresh())
+        cb.currentIndexChanged.connect(lambda *_: self._on_photo_selected())
         self.roles.append(cb)
         it = QListWidgetItem()
         self.plist.addItem(it)
@@ -282,8 +289,52 @@ class PhotoWorkshop(QDialog):
         return self.landmarks[i] if 0 <= i < len(self.landmarks) else None
 
     def _photo_index(self, side: str) -> int | None:
+        """The photo shown / marked for ``side``: the selected one if its role is that side, else the first with that role."""
         roles = self.role_list()
+        row = self.plist.currentRow()
+        if 0 <= row < len(roles) and roles[row] == side:
+            return row
         return roles.index(side) if side in roles else None
+
+    def _select_row(self, widget, row: int):
+        widget.blockSignals(True)
+        widget.setCurrentRow(row)
+        widget.blockSignals(False)
+
+    def _on_photo_selected(self):
+        """Clicking a photo of the list: the 3D model follows its role (front / back) and the landmarks of that side come up."""
+        roles = self.role_list()
+        row = self.plist.currentRow()
+        if 0 <= row < len(roles) and roles[row] in ("front", "back"):
+            side = roles[row]
+            self._view_side = side
+            lm = self.current()
+            if lm is None or lm.side != side:
+                nxt = next((r for r, x in enumerate(self.landmarks) if x.side == side and not self._done(x)),
+                           next((r for r, x in enumerate(self.landmarks) if x.side == side), None))
+                if nxt is not None:
+                    self._select_row(self.llist, nxt)
+        self.refresh()
+
+    def _on_landmark_selected(self):
+        """Picking a landmark: show the 3D model of its side and select the photo that has that role."""
+        lm = self.current()
+        if lm is not None:
+            self._view_side = lm.side
+            pi = self._photo_index(lm.side)
+            if pi is not None and pi != self.plist.currentRow():
+                self._select_row(self.plist, pi)
+        self.refresh()
+
+    def full_marking(self):
+        """Adds every boundary point and starts at the first one that is not marked yet."""
+        for lm in [x for v in photofit.boundary_sets().values() for x in v]:
+            if not any(x.key == lm.key for x in self.landmarks):
+                self.landmarks.append(lm)
+                self.llist.addItem(QListWidgetItem())
+        nxt = next((r for r, x in enumerate(self.landmarks) if not self._done(x)), 0)
+        self.llist.setCurrentRow(nxt)
+        self._on_landmark_selected()
 
     # --- marking ------------------------------------------------------------------------
     def _mark(self, pts, on_template: bool):
@@ -301,7 +352,7 @@ class PhotoWorkshop(QDialog):
             row = self.llist.currentRow()
             nxt = next((r for r in range(row + 1, len(self.landmarks)) if not self._done(self.landmarks[r])), None)
             if nxt is not None:
-                self.llist.setCurrentRow(nxt)
+                self.llist.setCurrentRow(nxt)       # also switches the 3D model and the photo when the side changes
         self.refresh()
 
     def _done(self, lm: Landmark) -> bool:
@@ -324,19 +375,22 @@ class PhotoWorkshop(QDialog):
             it = self.llist.item(i)
             if it:
                 it.setText(f"{'[x]' if self._done(x) else '[ ]'} {x.name}" + ("" if x.group else f" - {'banner' if x.kind == 'rect' else 'logo'}, {x.side}"))
-        side = lm.side if lm else "front"
+        side = self._view_side
         self.c_tmpl.set_image(self._view(side))
         pi = self._photo_index(side)
         self.c_photo.set_image(self.photos[pi] if pi is not None else None)
         self.c_photo.title = f"Photo: {self.names[pi]}" if pi is not None else f"Photo ({side}): none chosen"
         for cv in (self.c_tmpl, self.c_photo):
-            cv.kind = lm.kind if lm else "pin"
-            cv.active = lm.name if lm else ""
+            on_side = lm is not None and lm.side == side
+            cv.kind = lm.kind if on_side else "pin"
+            cv.active = lm.name if on_side else ""
         self.c_tmpl.marks = [(x.name, self.tmpl[x.key], x.kind) for x in self.landmarks if x.side == side and x.key in self.tmpl]
         self.c_photo.marks = [(x.name, self.pmarks.get(pi, {})[x.key], x.kind) for x in self.landmarks
                               if pi is not None and x.side == side and x.key in self.pmarks.get(pi, {})]
         what = "drag a rectangle" if lm and lm.kind == "rect" else "click a point"
-        self.hint.setText(
+        total = len(self.landmarks)
+        prog = f"<b>[{sum(1 for x in self.landmarks if self._done(x))}/{total} marked]</b> " if total else ""
+        self.hint.setText(prog + ((
             (f"Boundary point <b>{lm.name}</b>: click where it is on the <b>photo</b> (right); you can also click it on the 3D shirt (left) to see "
              "which part it is, but only the photo click is needed. After each point the next one is selected.")
             if lm and lm.photo_only else
@@ -344,7 +398,7 @@ class PhotoWorkshop(QDialog):
             "Two or more landmarks fit the photo to the model precisely (a banner counts as two points)."
             if lm else "1) Add photos and set Front / Back.  2) Press 'Add boundary points...' (sleeves, collar, shirt outline) "
                        "or 'Add preset...' (sponsor, maker mark, crest) and click each point on the 3D shirt and on the photo.  "
-                       "You can also generate with no landmarks (automatic fit).")
+                       "You can also generate with no landmarks (automatic fit)."))
         for cv in (self.c_tmpl, self.c_photo):
             cv.update()
 

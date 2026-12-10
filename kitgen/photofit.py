@@ -29,6 +29,9 @@ def boundary_sets() -> dict[str, list[Landmark]]:
         sets[f"{label} - 6 points"] = [Landmark(f"{label.split(' (')[0]} {n}", "pin", "front", grp, True) for n in _SLEEVE_PTS]
     sets["Collar - 4 points"] = [Landmark(f"Collar {n}", "pin", "front", "collar", True) for n in
                                  ("high left", "high right", "low left", "low right")]
+    sets["Back of the shirt outline - 10 points"] = [Landmark(f"Back {n}", "pin", "back", "body_back") for n in
+                                                      ("neck centre", "shoulder left", "shoulder right", "armpit left", "armpit right",
+                                                       "side seam left", "side seam right", "hem left", "hem right", "hem centre")]
     sets["Shirt outline - 10 points"] = [Landmark(f"Shirt {n}", "pin", "front", "body") for n in
                                          ("neck centre", "shoulder left", "shoulder right", "armpit left", "armpit right",
                                           "side seam left", "side seam right", "hem left", "hem right", "hem centre")]
@@ -177,7 +180,10 @@ def generate(photos: list[Image.Image], roles: list[str], landmarks: list[Landma
              photo_marks: dict[int, dict]) -> Image.Image:
     """Kit texture from the photos. ``roles[i]`` is 'front', 'back' or 'ignore'; the first of each role is used.
     ``tmpl_marks[key]`` and ``photo_marks[i][key]`` hold normalised points for each landmark key."""
-    idx = {r: next((i for i, x in enumerate(roles) if x == r), None) for r in ("front", "back")}
+    def best(role: str):
+        cand = [i for i, x in enumerate(roles) if x == role]
+        return max(cand, key=lambda i: (len(photo_marks.get(i, {})), -i), default=None)   # the photo that has the marks
+    idx = {r: best(r) for r in ("front", "back")}
     if idx["front"] is None:
         raise ValueError("Mark at least one photo as Front.")
     front = photos[idx["front"]]

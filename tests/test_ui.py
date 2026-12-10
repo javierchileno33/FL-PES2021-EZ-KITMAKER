@@ -70,13 +70,29 @@ class UiTests(unittest.TestCase):
         dlg.generate()
         self.assertEqual(dlg.result_kit.size, (2048, 2048))
         sets = photofit.boundary_sets()
-        self.assertEqual(sum(len(v) for v in sets.values()), 26)
+        self.assertEqual(sum(len(v) for v in sets.values()), 36)
         for lm in sets["Collar - 4 points"] + sets["Right sleeve (viewer's left) - 6 points"]:
             dlg._add_landmark(lm)
         for k, lm in enumerate([x for x in dlg.landmarks if x.photo_only]):
             dlg.pmarks.setdefault(0, {})[lm.key] = [(0.2 + 0.05 * (k % 3), 0.3 + 0.05 * (k // 3))]
         dlg.generate()
         self.assertEqual(dlg.result_kit.size, (2048, 2048))
+        # clicking the back photo of the list switches the 3D model to the back and brings up the back landmarks
+        d2 = photoui.PhotoWorkshop()
+        d2.add_image(ph, "front.png")
+        d2.add_image(ph, "back.png")
+        d2.full_marking()
+        self.assertEqual(len(d2.landmarks), 36)
+        self.assertEqual(d2._view_side, "front")
+        d2.plist.setCurrentRow(1)
+        self.assertEqual(d2._view_side, "back")
+        self.assertEqual(d2.current().side, "back")
+        d2._mark([(0.5, 0.2)], False)           # a point on the back photo goes to the back photo
+        self.assertIn(1, d2.pmarks)
+        d2.llist.setCurrentRow(0)               # a front landmark: the front photo is selected again
+        self.assertEqual(d2.plist.currentRow(), 0)
+        self.assertEqual(d2._view_side, "front")
+        d2.close()
         dlg.close()
         w.close()
         app.processEvents()

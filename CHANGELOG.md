@@ -5,6 +5,7 @@
 - Manual keeps what PES KitLab does not have: **paint in Blender** (the club's kit or a PNG) and install the painted PNG, **Fix kits of new clubs**, **Undo an install**, **UV test kit**.
 - The old manual designer was removed; its photo-to-kit is part of Full auto, which is unchanged.
 - Fixes in the PES KitLab edition: clubs injected by Misc. Editor / MEGA EDITOR (folder FLOTPE) are filed under their country instead of a "FLOTPE" league; kits exported for teams whose `map.txt` row comes from a pack (GigaPack...) now switch that row off (reversibly), so the edit really reaches the game; closing PES KitLab registers new clubs in UniformParameter.bin automatically.
+- Photo workshop (Full auto): **FULL BOUNDARY POINTS MARKING** adds every boundary point (both sleeves, collar, front and back of the shirt: 36) and walks you through them one by one, with a counter. Clicking a photo in the list shows the 3D model of its role (front or back) and brings up its landmarks; picking a landmark selects the photo of its side, so the 3D model, the photo and the landmarks always agree. The back of the shirt has its own 10 outline points.
 - `THIRD_PARTY.md` and the README credit PES KitLab and its licence.
 ## 0.2.6
 - Photo workshop: the sleeve and collar boundary points can now be clicked on the 3D shirt as well as on the photo (before, a click on the 3D shirt did nothing and it looked as if the points could not be placed). Only the photo click is needed for them; the 3D click just shows which part it is.
