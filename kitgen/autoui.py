@@ -154,6 +154,9 @@ class AutoWindow(QMainWindow):
         b_photo = QPushButton("Load photos (front, optional back)...")
         b_photo.clicked.connect(self.load_photos)
         f.addRow("", b_photo)
+        b_work = QPushButton("Photo workshop (front/back, landmarks)...")
+        b_work.clicked.connect(self.photo_workshop)
+        f.addRow("", b_work)
         self.pattern_cb = QComboBox()
         for k, lbl in design.PATTERNS:
             self.pattern_cb.addItem(lbl, k)
@@ -474,6 +477,15 @@ class AutoWindow(QMainWindow):
         self.src_photo.setChecked(True)
         self.status.showMessage(f"Kit generated from {len(paths[:2])} photo(s).")
         self.schedule()
+
+    def photo_workshop(self):
+        from .photoui import PhotoWorkshop
+        dlg = PhotoWorkshop(self)
+        if dlg.exec() and dlg.result_kit is not None:
+            self.base = dlg.result_kit
+            self.src_photo.setChecked(True)
+            self.status.showMessage("Kit generated from the photo workshop.")
+            self.schedule()
 
     def export_png(self):
         p, _ = QFileDialog.getSaveFileName(self, "Export kit texture", "kit.png", "PNG (*.png)")

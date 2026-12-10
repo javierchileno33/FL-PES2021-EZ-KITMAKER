@@ -54,6 +54,16 @@ class UiTests(unittest.TestCase):
         w.src_photo.setChecked(True)
         w.rerender()
         self.assertIs(w.kit, w.base)
+        from kitgen import photoui
+        dlg = photoui.PhotoWorkshop()
+        dlg.add_image(ph, "front.png")
+        dlg.add_image(ph, "back.png")
+        dlg._add_landmark(photoui.Landmark("Sponsor", "rect", "front"))
+        dlg._mark([(0.1, 0.3), (0.9, 0.5)], True)
+        dlg._mark([(0.3, 0.3), (0.7, 0.5)], False)
+        dlg.generate()
+        self.assertEqual(dlg.result_kit.size, (2048, 2048))
+        dlg.close()
         w.close()
         app.processEvents()
 

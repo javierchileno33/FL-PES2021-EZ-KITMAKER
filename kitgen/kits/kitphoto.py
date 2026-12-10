@@ -148,8 +148,11 @@ def generate_kit_from_photos(
     photos: list[Image.Image],
     shorts_rgb: tuple[int, int, int] | None = None,
     socks_rgb: tuple[int, int, int] | None = None,
+    front_body: Image.Image | None = None,
+    back_body: Image.Image | None = None,
 ) -> Image.Image:
     """First photo = front (also gives sleeves and colours); an optional second photo = the back.
+    ``front_body`` / ``back_body``: already fitted region images (see photofit) used instead of the automatic crop.
     Body, sleeves and back are measured from the silhouette so proportions stay as in the photo."""
     front = photos[0]
     sil = _silhouette(front)
@@ -157,11 +160,11 @@ def generate_kit_from_photos(
     kit = kit21.plain_kit(shirt_rgb=main, shorts_rgb=shorts_rgb or (240, 240, 245),
                           socks_rgb=socks_rgb or accent, accent_rgb=accent)
     fx0, fy0, fx1, fy1 = kit21.REGIONS["front"]
-    kit.paste(_body_crop(front).resize((fx1 - fx0, fy1 - fy0), Image.LANCZOS), (fx0, fy0))
-    if len(photos) > 1:
+    kit.paste(front_body or _body_crop(front).resize((fx1 - fx0, fy1 - fy0), Image.LANCZOS), (fx0, fy0))
+    if back_body is not None or len(photos) > 1:
         bx0, by0, bx1, by1 = kit21.REGIONS["back"]
-        back = _body_crop(photos[1]).resize((bx1 - bx0, by1 - by0), Image.LANCZOS).rotate(180)
-        kit.paste(back, (bx0, by0))
+        back = back_body or _body_crop(photos[1]).resize((bx1 - bx0, by1 - by0), Image.LANCZOS)
+        kit.paste(back.rotate(180), (bx0, by0))
     else:
         bx0, by0, bx1, by1 = kit21.REGIONS["back"]
         kit.paste(Image.new("RGBA", (bx1 - bx0, by1 - by0), (*main, 255)), (bx0, by0))

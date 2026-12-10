@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.3
+- Full auto: **Photo workshop**. Add several photos and say which is Front, which is Back and which to ignore. Add landmarks (Sponsor, Maker mark, Crest, back sponsor, or custom), each a *banner* (drag a rectangle) or a *logo* (click a point). Mark each on a blank shirt and on the photo: the photo is scaled and shifted to match (least squares in x and y) and banners are cut out and pasted exactly into their rectangle. With no landmarks it uses the automatic fit of 0.2.2.
+
 ## 0.2.2
 - Kit from photos is measured from the shirt silhouette: the body (without sleeves) fills the front/back UV, so logos like a big chest sponsor keep the photo's proportions instead of coming out too wide.
 - Sleeves are cut out of the photo, straightened along their axis and mapped to the sleeve UV regions (before: a rough strip of the photo).
