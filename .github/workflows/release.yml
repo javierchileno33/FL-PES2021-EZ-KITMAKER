@@ -1,0 +1,76 @@
+# Builds FL.Kit.Generator.<version>.exe on Windows. On main it is published as the latest GitHub release.
+name: Release
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          architecture: x64
+
+      - name: Version
+        id: v
+        shell: bash
+        run: echo "ver=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+
+      - name: Already released?
+        id: chk
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.ref }}" = "refs/heads/main" ] && gh release view "v${{ steps.v.outputs.ver }}" > /dev/null 2>&1; then
+            echo "exists=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install
+        if: steps.chk.outputs.exists == '0'
+        run: python -m pip install --disable-pip-version-check -r requirements.lock
+
+      - name: Tests (no game files needed)
+        if: steps.chk.outputs.exists == '0'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Build exe
+        if: steps.chk.outputs.exists == '0'
+        run: >
+          python -m PyInstaller --noconfirm --onefile --windowed
+          --add-data "VERSION;."
+          --add-data "kitgen/kits/blender_addon.py;kitgen/kits"
+          --add-data "kitgen/kits/kitmesh.py;kitgen/kits"
+          --exclude-module tkinter
+          --name "FL.Kit.Generator.${{ steps.v.outputs.ver }}"
+          app.py
+
+      - name: Upload build
+        if: steps.chk.outputs.exists == '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: FL.Kit.Generator.${{ steps.v.outputs.ver }}
+          path: dist/*.exe
+
+      - name: Release
+        if: steps.chk.outputs.exists == '0' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/notes.py "${{ steps.v.outputs.ver }}" > notes.md
+          python -c "import glob,hashlib; f=glob.glob('dist/*.exe')[0]; print('\nSHA-256: ' + hashlib.sha256(open(f,'rb').read()).hexdigest())" >> notes.md
+          gh release create "v${{ steps.v.outputs.ver }}" "dist/FL.Kit.Generator.${{ steps.v.outputs.ver }}.exe" \
+            --title "FL / PES 2021 Kit Generator ${{ steps.v.outputs.ver }}" --notes-file notes.md --latest
