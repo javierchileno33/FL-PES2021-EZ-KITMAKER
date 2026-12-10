@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+- Full auto: **separate colours for sleeves, collar + cuffs, shorts, shorts trim and socks** (they follow the main colours until you change them).
+- Full auto: the **up arrow now moves the name / back number / chest number up** (config.txt grows downwards; the boxes were reversed).
+- Full auto: **"Number on the chest (front)"** checkbox (off writes ChestNumberSize=0).
+- Full auto: **refine by hand**: export the kit as PNG, edit it anywhere, load the edited PNG back as the kit.
+- Installing a kit without chosen fonts now **borrows the name/number textures of the club's other slots** (p1 first); before, such a slot (e.g. a 4th kit) showed no names or numbers in game.
+- Name size is capped at 20 by the game's config.txt: bigger lettering needs larger glyphs in the name texture itself (not done).
+
 ## 0.3.4
 - Kits generated from photos / the crest no longer get a patch of the shirt colour on the shorts: the game's shorts use more of the texture than the two marked rectangles, so the whole lower side strips are now filled with the shorts colour (seen on Temuco's 4th kit, green patch on white shorts).
 

@@ -246,6 +246,21 @@ def install_kit(
                 with open(os.path.join(slot_dir, f"{stem}{suf}.ftex"), "wb") as fh:
                     fh.write(data)
                 cfg[key] = f"{stem}{suf}"
+        # Names and numbers only show when the slot has its own font textures and config keys: if none were
+        # chosen, borrow the ones of the club's other slots (p1 first), as every working kit has them.
+        for suf, key in CONFIG_KEYS.items():
+            if key in cfg:
+                continue
+            for sub in ("p1", "p2", "p3", "p4"):
+                dsub = os.path.join(team_dir, sub)
+                if sub == slot or not os.path.isdir(dsub):
+                    continue
+                dn = next((f for f in os.listdir(dsub) if f.lower().endswith(suf + ".ftex")), None)
+                if dn:
+                    new = f"{stem}{suf}"
+                    shutil.copyfile(os.path.join(dsub, dn), os.path.join(slot_dir, new + ".ftex"))
+                    cfg[key] = new
+                    break
         kitmaker.write_config(os.path.join(slot_dir, "config.txt"), cfg, stem)
         _write_order(team_dir)
         _update_map(kits_root, tid, rel)

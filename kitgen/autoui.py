@@ -113,12 +113,25 @@ class AutoWindow(QMainWindow):
         v.addWidget(self.c_overlay)
         return w
 
-    def _spin(self, lo, hi, key, default):
+    def _spin(self, lo, hi, key, default, flip=False):
+        """``flip``: vertical positions grow downwards in config.txt; the spin box shows them reversed
+        so that the up arrow moves the text up."""
         s = QSpinBox()
         s.setRange(lo, hi)
-        s.setValue(int(self.cfg.get(key, default)))
+        s.setProperty("flip", (lo + hi) if flip else None)
+        s.setValue(self._to_spin(s, int(self.cfg.get(key, default))))
         s.valueChanged.connect(self.schedule)
         return s
+
+    @staticmethod
+    def _to_spin(sp, cfg_value):
+        k = sp.property("flip")
+        return (k - cfg_value) if k is not None else cfg_value
+
+    @staticmethod
+    def _from_spin(sp):
+        k = sp.property("flip")
+        return (k - sp.value()) if k is not None else sp.value()
 
     @staticmethod
     def _pair(*ws):
@@ -154,6 +167,12 @@ class AutoWindow(QMainWindow):
         b_photo = QPushButton("Load photos (front, optional back)...")
         b_photo.clicked.connect(self.load_photos)
         f.addRow("", b_photo)
+        b_exp = QPushButton("Refine by hand: export kit PNG...")
+        b_exp.clicked.connect(self.export_png)
+        b_imp = QPushButton("Refine by hand: load the edited PNG as the kit...")
+        b_imp.clicked.connect(self.import_png)
+        f.addRow("", b_exp)
+        f.addRow("", b_imp)
         b_work = QPushButton("Photo workshop (front/back, landmarks)...")
         b_work.clicked.connect(self.photo_workshop)
         f.addRow("", b_work)
@@ -171,6 +190,12 @@ class AutoWindow(QMainWindow):
         b_crest.clicked.connect(self.autogen)
         f.addRow("Pattern:", self._pair(self.pattern_cb, b_shuf))
         f.addRow("Colours:", self._pair(self.c_primary, self.c_second, b_crest))
+        self.c_sleeves, self.c_collar, self.c_shorts, self.c_trim, self.c_socks = (ColourButton("#ffffff") for _ in range(5))
+        for b in (self.c_sleeves, self.c_collar, self.c_shorts, self.c_trim, self.c_socks):
+            b.changed.connect(self.on_part_colour)
+        f.addRow("Shirt: sleeves / collar+cuffs:", self._pair(self.c_sleeves, self.c_collar))
+        f.addRow("Shorts: colour / trim:", self._pair(self.c_shorts, self.c_trim))
+        f.addRow("Socks:", self.c_socks)
         self.c_crest = QCheckBox("Put the club crest on the shirt")
         self.c_crest.setChecked(True)
         self.c_crest.toggled.connect(self.schedule)
@@ -182,7 +207,7 @@ class AutoWindow(QMainWindow):
         self.name_font = self._font_combo()
         self.name_on = QComboBox(); self.name_on.addItems(["On", "Off"])
         self.name_on.currentIndexChanged.connect(self.schedule)
-        self.name_y = self._spin(0, 39, "NameY", 13)
+        self.name_y = self._spin(0, 39, "NameY", 13, flip=True)
         self.name_sz = self._spin(0, 20, "NameSize", 9)
         self.name_shape = QComboBox(); self.name_shape.addItems(SHAPES)
         self.name_shape.currentIndexChanged.connect(self.schedule)
@@ -211,11 +236,11 @@ class AutoWindow(QMainWindow):
         self.num_prev.setFixedHeight(90)
         self.num_prev.setAlignment(Qt.AlignCenter)
         self.num_prev.setStyleSheet("background:#555;")
-        self.back_y = self._spin(0, 29, "BackNumberY", 19)
+        self.back_y = self._spin(0, 29, "BackNumberY", 19, flip=True)
         self.back_sz = self._spin(0, 28, "BackNumberSize", 25)
         self.back_sp = self._spin(0, 14, "BackNumberSpacing", 8)
         self.chest_x = self._spin(0, 29, "ChestNumberX", 15)
-        self.chest_y = self._spin(0, 29, "ChestNumberY", 14)
+        self.chest_y = self._spin(0, 29, "ChestNumberY", 14, flip=True)
         self.chest_sz = self._spin(0, 28, "ChestNumberSize", 14)
         self.short_side = QComboBox(); self.short_side.addItems(["Left", "Right"])
         self.short_side.currentIndexChanged.connect(self.schedule)
@@ -224,6 +249,10 @@ class AutoWindow(QMainWindow):
         f.addRow("", self.num_prev)
         f.addRow("", self._pair(self.num_recolour, QLabel("Fill"), self.num_fill, QLabel("Outline"), self.num_outline))
         f.addRow("Back Y / size / spacing:", self._pair(self.back_y, self.back_sz, self.back_sp))
+        self.chest_on = QCheckBox("Number on the chest (front)")
+        self.chest_on.setChecked(True)
+        self.chest_on.toggled.connect(self.schedule)
+        f.addRow("", self.chest_on)
         f.addRow("Chest X / Y / size:", self._pair(self.chest_x, self.chest_y, self.chest_sz))
         f.addRow("Shorts side / size:", self._pair(self.short_side, self.short_sz))
         v.addWidget(gu)
@@ -351,7 +380,24 @@ class AutoWindow(QMainWindow):
         self.design = auto.auto_design(self.slot(), main, second, self.pattern_cb.currentData() or "plain")
         self.c_primary.set(self.design.primary)
         self.c_second.set(self.design.secondary)
+        self._sync_parts()
         self.on_font()
+
+    def _sync_parts(self):
+        d = self.design
+        for b, v in ((self.c_sleeves, d.sleeves), (self.c_collar, d.collar), (self.c_shorts, d.shorts),
+                     (self.c_trim, d.shorts_trim), (self.c_socks, d.socks)):
+            b.blockSignals(True)
+            b.set(v)
+            b.blockSignals(False)
+
+    def on_part_colour(self):
+        d = self.design
+        d.sleeves, d.shorts, d.shorts_trim, d.socks = (self.c_sleeves.value, self.c_shorts.value,
+                                                       self.c_trim.value, self.c_socks.value)
+        d.sleeves_follow = False
+        d.collar = d.cuffs = self.c_collar.value
+        self.schedule()
 
     def on_pattern(self, *_):
         self.design.pattern = self.pattern_cb.currentData()
@@ -361,6 +407,8 @@ class AutoWindow(QMainWindow):
         self.design.primary, self.design.secondary = self.c_primary.value, self.c_second.value
         self.design.sleeves = self.design.primary
         self.design.cuffs = self.design.collar = self.design.secondary
+        self.design.sleeves_follow = True
+        self._sync_parts()
         self.schedule()
 
     # --- fonts --------------------------------------------------------------------------
@@ -397,13 +445,13 @@ class AutoWindow(QMainWindow):
     def collect_cfg(self) -> dict[str, str]:
         c = dict(self.cfg)
         c.update({
-            "Name": str(self.name_on.currentIndex()), "NameY": str(self.name_y.value()),
+            "Name": str(self.name_on.currentIndex()), "NameY": str(self._from_spin(self.name_y)),
             "NameSize": str(self.name_sz.value()), "NameShape": str(self.name_shape.currentIndex()),
             "NameStretch": str(self.name_stretch.value()),
-            "BackNumberY": str(self.back_y.value()), "BackNumberSize": str(self.back_sz.value()),
+            "BackNumberY": str(self._from_spin(self.back_y)), "BackNumberSize": str(self.back_sz.value()),
             "BackNumberSpacing": str(self.back_sp.value()),
-            "ChestNumberX": str(self.chest_x.value()), "ChestNumberY": str(self.chest_y.value()),
-            "ChestNumberSize": str(self.chest_sz.value()),
+            "ChestNumberX": str(self.chest_x.value()), "ChestNumberY": str(self._from_spin(self.chest_y)),
+            "ChestNumberSize": str(self.chest_sz.value() if self.chest_on.isChecked() else 0),
             "ShortsNumberSide": str(self.short_side.currentIndex()), "ShortsNumberSize": str(self.short_sz.value()),
         })
         return c
@@ -458,11 +506,38 @@ class AutoWindow(QMainWindow):
                                (self.chest_y, "ChestNumberY", 14), (self.chest_sz, "ChestNumberSize", 14),
                                (self.short_sz, "ShortsNumberSize", 16)):
                 sp.blockSignals(True)
-                sp.setValue(int(str(self.cfg.get(key, d) or d)))
+                sp.setValue(self._to_spin(sp, int(str(self.cfg.get(key, d) or d))))
                 sp.blockSignals(False)
         self.base = self._current
         self.src_current.setChecked(True)
         self.status.showMessage(f"Showing the current kit: {chosen.label} ({chosen.where}).")
+
+    def export_png(self):
+        path, _ = QFileDialog.getSaveFileName(self, "Export the kit to edit it by hand", "kit.png", "PNG (*.png)")
+        if not path:
+            return
+        try:
+            self.current_kit().save(path)
+        except Exception as exc:
+            QMessageBox.critical(self, "Export", str(exc))
+            return
+        self.status.showMessage(f"Exported {path}. Edit it (Photoshop, GIMP, Blender...) and load it back with 'load the edited PNG'.")
+
+    def import_png(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Edited kit (2048x2048 PNG)", "", "Images (*.png *.jpg *.jpeg *.webp)")
+        if not path:
+            return
+        try:
+            img = Image.open(path).convert("RGBA")
+        except Exception as exc:
+            QMessageBox.critical(self, "Load", str(exc))
+            return
+        if img.size != (2048, 2048):
+            img = img.resize((2048, 2048), Image.LANCZOS)
+        self.base = img
+        self.src_photo.setChecked(True)
+        self.schedule()
+        self.status.showMessage("Using your edited PNG as the kit texture (name, number, fonts and install work as usual).")
 
     def load_photos(self):
         paths, _ = QFileDialog.getOpenFileNames(self, "Jersey photos: first = front, second (optional) = back", "",
