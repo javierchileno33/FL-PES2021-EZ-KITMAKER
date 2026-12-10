@@ -72,3 +72,29 @@ def launch(install_dir: str = INSTALL_DIR) -> subprocess.Popen:
     exe = ensure_installed(install_dir)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTHON", "QT_"))}
     return subprocess.Popen([exe], cwd=os.path.dirname(exe), env=env)
+
+
+def saved_for_team(tid: int, install_dir: str = INSTALL_DIR) -> list[str]:
+    """Paths of the work PES KitLab has saved for a club (its draft and exported versions)."""
+    data = os.path.join(install_dir, "KitCreatorData")
+    out = [os.path.join(data, "drafts", f"{tid}.json"), os.path.join(data, "drafts", f"{tid}.meta.json"),
+           os.path.join(data, "teams", str(tid))]
+    return [p for p in out if os.path.exists(p)]
+
+
+def shelve_team(tid: int, install_dir: str = INSTALL_DIR) -> str | None:
+    """Move PES KitLab's saved work for a club aside (nothing is deleted) so that it opens the kit that is
+    installed in the kit-server instead of its own older copy. Returns the backup folder."""
+    found = saved_for_team(tid, install_dir)
+    if not found:
+        return None
+    import time
+    data = os.path.join(install_dir, "KitCreatorData")
+    dest = os.path.join(data, "_replaced", f"{tid}-{time.strftime('%Y%m%d-%H%M%S')}")
+    os.makedirs(dest, exist_ok=True)
+    for p in found:
+        rel = os.path.relpath(p, data)
+        target = os.path.join(dest, rel)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.move(p, target)
+    return dest

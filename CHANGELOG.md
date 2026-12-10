@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.4
+- **Refine in PES KitLab opens the new kit**: PES KitLab keeps its own saved copy of every club it has worked on, and opened that older copy instead of the kit just installed. After installing, the button now offers to move that older saved copy aside (to `KitCreatorData\\_replaced`, nothing is deleted) so KitLab reads the freshly installed kit. If you answer No to the install question, KitLab opens as before.
+
 ## 0.4.3
 - Photo workshop: **left / right are now as you see them** (screen sides): the sleeve sets are "Left sleeve (screen left)" and "Right sleeve (screen right)", and the hint says so. The counter said 26 points; it is 36.
 - Photo workshop: clicking a photo point when no photo has the role of that landmark's side used to do nothing silently; it now says which role is missing. **Full boundary points marking** only adds the points of the sides you have photos for (front / back), so every added point can be marked.

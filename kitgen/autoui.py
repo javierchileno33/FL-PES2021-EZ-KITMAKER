@@ -596,6 +596,16 @@ class AutoWindow(QMainWindow):
                 return
             if r == QMessageBox.Yes:
                 self.install_kit(ask=False)
+                old = kitlab.saved_for_team(tid)
+                if old and QMessageBox.question(
+                        self, "Refine in PES KitLab",
+                        f"PES KitLab still has its own older saved version of {name}, and it would open that one instead of the kit "
+                        "you just installed.\n\nOpen the new kit instead? The older saved version is moved to "
+                        "KitCreatorData\\_replaced (nothing is deleted).") == QMessageBox.Yes:
+                    try:
+                        kitlab.shelve_team(tid)
+                    except Exception as exc:
+                        QMessageBox.warning(self, "PES KitLab", f"Could not move the older version: {exc}")
         try:
             self._kitlab_proc = kitlab.launch()
         except Exception as exc:
