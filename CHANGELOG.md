@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3
+- Photo workshop: **left / right are now as you see them** (screen sides): the sleeve sets are "Left sleeve (screen left)" and "Right sleeve (screen right)", and the hint says so. The counter said 26 points; it is 36.
+- Photo workshop: clicking a photo point when no photo has the role of that landmark's side used to do nothing silently; it now says which role is missing. **Full boundary points marking** only adds the points of the sides you have photos for (front / back), so every added point can be marked.
+
 ## 0.4.2
 - Full auto: new **REFINE IN PES KITLAB...** button. It offers to install the current kit first, opens PES KitLab (Manual editor) and tells you which club and slot to pick; when KitLab closes, new clubs are registered for the kit-server. KitLab has no command line to open a given team, so the club is picked there by hand.
 

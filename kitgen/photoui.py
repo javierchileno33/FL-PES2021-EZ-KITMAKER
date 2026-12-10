@@ -237,7 +237,7 @@ class PhotoWorkshop(QDialog):
 
     def add_boundary(self):
         sets = photofit.boundary_sets()
-        labels = list(sets) + ["All of them (26 points)"]
+        labels = list(sets) + ["All of them (36 points)"]
         c, ok = QInputDialog.getItem(self, "Boundary points", "Set to add (they delimit each zone so it is cut exactly):", labels, 0, False)
         if not ok:
             return
@@ -328,7 +328,10 @@ class PhotoWorkshop(QDialog):
 
     def full_marking(self):
         """Adds every boundary point and starts at the first one that is not marked yet."""
+        have = set(self.role_list())
         for lm in [x for v in photofit.boundary_sets().values() for x in v]:
+            if lm.side not in have:          # no photo of that side: its points could not be marked
+                continue
             if not any(x.key == lm.key for x in self.landmarks):
                 self.landmarks.append(lm)
                 self.llist.addItem(QListWidgetItem())
@@ -346,6 +349,8 @@ class PhotoWorkshop(QDialog):
         else:
             i = self._photo_index(lm.side)
             if i is None:
+                self.hint.setText(f"<b>No photo is set as {lm.side.upper()}.</b> Select a photo in the list and press its "
+                                  f"{lm.side.capitalize()} button first; then click again.")
                 return
             self.pmarks.setdefault(i, {})[lm.key] = pts
         if self._done(lm):          # next landmark that still needs marks
@@ -392,7 +397,8 @@ class PhotoWorkshop(QDialog):
         prog = f"<b>[{sum(1 for x in self.landmarks if self._done(x))}/{total} marked]</b> " if total else ""
         self.hint.setText(prog + (
             (f"Boundary point <b>{lm.name}</b>: click where it is on the <b>photo</b> (right); you can also click it on the 3D shirt (left) to see "
-             "which part it is, but only the photo click is needed. After each point the next one is selected.")
+             "which part it is, but only the photo click is needed. After each point the next one is selected. "
+             "Left / right are as YOU see the photo and the shirt (screen sides).")
             if lm and lm.photo_only else
             f"Landmark <b>{lm.name}</b> ({side}): {what} on the 3D shirt where it goes, then {what} on the photo around the same thing. "
             "Two or more landmarks fit the photo to the model precisely (a banner counts as two points)."

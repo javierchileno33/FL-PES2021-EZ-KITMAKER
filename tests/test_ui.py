@@ -71,7 +71,7 @@ class UiTests(unittest.TestCase):
         self.assertEqual(dlg.result_kit.size, (2048, 2048))
         sets = photofit.boundary_sets()
         self.assertEqual(sum(len(v) for v in sets.values()), 36)
-        for lm in sets["Collar - 4 points"] + sets["Right sleeve (viewer's left) - 6 points"]:
+        for lm in sets["Collar - 4 points"] + sets["Left sleeve (screen left) - 6 points"]:
             dlg._add_landmark(lm)
         for k, lm in enumerate([x for x in dlg.landmarks if x.photo_only]):
             dlg.pmarks.setdefault(0, {})[lm.key] = [(0.2 + 0.05 * (k % 3), 0.3 + 0.05 * (k // 3))]

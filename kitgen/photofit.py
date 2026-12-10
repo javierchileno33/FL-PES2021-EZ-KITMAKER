@@ -19,13 +19,13 @@ from .kits import kit21, kitphoto
 
 KINDS = (("rect", "Banner (rectangle)"), ("pin", "Logo (pin)"))
 SIDES = (("front", "Front"), ("back", "Back"))
-# Boundary points (Javier): delimit the zones so each is cut exactly. "Right" = wearer's right = viewer's left.
+# Boundary points (Javier): delimit the zones so each is cut exactly. "Left" / "Right" are as YOU see the photo and the 3D shirt (screen sides): the screen-left sleeve is the wearer's right.
 _SLEEVE_PTS = ("top: shoulder seam", "top: middle", "top: cuff", "bottom: armpit", "bottom: middle", "bottom: cuff")
 
 
 def boundary_sets() -> dict[str, list[Landmark]]:
     sets = {}
-    for grp, label in (("sleeve_right", "Right sleeve (viewer's left)"), ("sleeve_left", "Left sleeve (viewer's right)")):
+    for grp, label in (("sleeve_right", "Left sleeve (screen left)"), ("sleeve_left", "Right sleeve (screen right)")):
         sets[f"{label} - 6 points"] = [Landmark(f"{label.split(' (')[0]} {n}", "pin", "front", grp, True) for n in _SLEEVE_PTS]
     sets["Collar - 4 points"] = [Landmark(f"Collar {n}", "pin", "front", "collar", True) for n in
                                  ("high left", "high right", "low left", "low right")]
