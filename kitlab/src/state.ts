@@ -233,6 +233,16 @@ export const useApp = create<State>((set, get) => ({
     const j = await window.kc.loadDraft(teamId)
     if (!j) return false
     const p = JSON.parse(j) as TeamProject
+    // projects saved while the goalkeeper kits were not listed get them added from the game
+    const team = get().teams.find((t) => t.id === teamId)
+    if (team && !p.kits.some((k) => k.slot.startsWith('g')) && team.slots.some((s) => s.slot.startsWith('g'))) {
+      const fresh = await newTeamProject(team)
+      const gks = fresh.kits.filter((k) => k.slot.startsWith('g') && k.base.imageAssetId?.startsWith('game_'))
+      for (const k of gks) {
+        p.kits.push(k)
+        for (const a of kitAssetIds(k)) if (fresh.assets[a] && !p.assets[a]) p.assets[a] = fresh.assets[a]
+      }
+    }
     get().loadProject(p, p)
     set({ view: 'editor' })
     return true
@@ -468,8 +478,10 @@ export async function newTeamProject(team: TeamInfo, opts: { fromGame?: boolean 
     if (def.tight !== undefined) k.config.TightKit = def.tight ? 1 : 0
     if (def.shine) k.shine = def.shine
   }
-  if (opts.fromGame) {
+  // the goalkeeper's real kit is always the starting point, so exporting the set does not replace it with a made-up one
+  {
     for (const k of kits) {
+      if (!opts.fromGame && !k.slot.startsWith('g')) continue
       const tex = await window.kc.readKitTexture(team.id, k.slot, 'kit', 0)
       if (!tex) continue
       const id = 'game_' + k.slot

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.8.1
+- **PES KitLab shows the goalkeeper kits again** on clubs whose kit-server folder only had player kits (for example after adding a 4th kit). Goalkeeper kits start from the game's own image, also in projects already saved.
+
 ## 0.8.0
 - **Kits saved in PES KitLab are registered in the game right away** (a 5th kit, new clubs), without closing KitLab. The EZ KITMAKER window has to stay open.
 

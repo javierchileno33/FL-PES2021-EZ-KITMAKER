@@ -318,8 +318,10 @@ pub fn load_teams(gi: &GameIndex) -> Result<Vec<TeamInfo>> {
                 slots.push(KitSlotInfo { slot: s.slot, source: "kitserver".into(), file: s.kit_file.map(|p| p.to_string_lossy().into_owned()), config: Some(s.config) });
             }
         }
-        if slots.is_empty() {
-            for s in (1..=12).map(|i| format!("p{i}")).chain((1..=4).map(|i| format!("g{i}"))) {
+        // a kit-server folder with only player kits leaves the goalkeeper on the game's own kits: list those too
+        let wanted = if slots.is_empty() { "pg" } else if slots.iter().any(|s| s.slot.to_lowercase().starts_with('g')) { "" } else { "g" };
+        if !wanted.is_empty() {
+            for s in (1..=12).map(|i| format!("p{i}")).chain((1..=4).map(|i| format!("g{i}"))).filter(|s| wanted.contains(&s[..1])) {
                 let s = s.as_str();
                 let n = kit_tex_name(id, s);
                 if cpk_kits.contains(&n) {
