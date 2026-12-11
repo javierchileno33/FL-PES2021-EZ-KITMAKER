@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.0.14
+- **Clearer credit to PES KitLab's author (bacoinz)**: README, the Manual credits and the Ko-fi tooltip now say that PES KitLab is bacoinz's work (links to the original repo, his Ko-fi and Discord, licence and Required Notice) and that EZ KITMAKER's Ko-fi button only supports this tool's development, is voluntary and unlocks nothing.
+
 ## 0.0.13
 - **PES KitLab, *This part only* on the shirt: the short sleeves sit closer to the torso** (and the edge guide follows them).
 

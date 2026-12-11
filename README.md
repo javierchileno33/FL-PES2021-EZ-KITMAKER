@@ -2,6 +2,8 @@
 
 Creador de camisetas para **SP Football Life 2027** y **PES 2021** (Sider Kitserver). Programa independiente, separado de FL: OTPE (ahora Misc. Editor), con la misma lógica que el AI Face Generator.
 
+> **Incluye PES KitLab, de [bacoinz](https://github.com/bacoinz/PES-KitLab)** (editor de camisetas bajo licencia PolyForm Noncommercial 1.0.0, solo uso no comercial). Apóyalo en [Ko-fi](https://ko-fi.com/bacoinz) o únete a su [Discord](https://discord.gg/Y9vFzueQWw). EZ KITMAKER es gratis y no se vende.
+
 ## Descarga
 
 Bajar el último `EZ.KITMAKER.<versión>.exe` de [Releases](../../releases/latest) y ejecutarlo. No necesita instalación.
@@ -17,6 +19,8 @@ Detecta el juego (Football Life o PES 2021) y su Sider en todos los discos; inst
 PES KitLab se copia al primer uso a `%APPDATA%\FLKitGenerator\kitlab` y guarda sus datos ahí (`KitCreatorData`). Está en inglés por defecto; el selector de idioma está en su *Settings*.
 
 ## Créditos y licencias
+
+El botón Ko-fi de EZ KITMAKER apoya solo el desarrollo de esta herramienta (los cambios y el resto del programa); es voluntario y no desbloquea nada. El Ko-fi de PES KitLab es de bacoinz, enlazado arriba.
 
 **PES KitLab** es de **bacoinz** ([repo original](https://github.com/bacoinz/PES-KitLab)) y se usa bajo la licencia [PolyForm Noncommercial 1.0.0](kitlab/LICENSE.md): **solo uso no comercial** (no se puede vender ni usar comercialmente). Required Notice: Copyright 2026 bacoinz (https://github.com/bacoinz/PES-KitLab). Esta edición (carpeta `kitlab/`) solo cambia el idioma por defecto a inglés y desactiva la búsqueda automática de versiones del repo original; ver `kitlab/FORK-NOTICE.md` y `THIRD_PARTY.md`.
 

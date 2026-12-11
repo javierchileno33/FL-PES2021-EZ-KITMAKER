@@ -36,7 +36,7 @@ KOFI_URL = "https://ko-fi.com/javierchileno33"
 def kofi_button(parent=None) -> QPushButton:
     """Small Ko-fi support button; opens the page in the default browser."""
     b = QPushButton("\u2615 Ko-fi", parent)
-    b.setToolTip("Support the author on Ko-fi")
+    b.setToolTip("Support the development of EZ KITMAKER (voluntary). PES KitLab is by bacoinz: see the credits in Manual.")
     b.setCursor(Qt.PointingHandCursor)
     b.setStyleSheet("QPushButton{background:#ff5e5b;color:white;font-weight:bold;border:none;border-radius:4px;padding:3px 10px;margin:2px}"
                     "QPushButton:hover{background:#e04643}")

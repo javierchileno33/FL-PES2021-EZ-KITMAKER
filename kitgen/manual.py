@@ -23,7 +23,10 @@ ABOUT = (
     "default language and no update check against the original repository.<br><br>"
     f'Original: <a href="{kitlab.UPSTREAM}">{kitlab.UPSTREAM}</a><br>'
     f'Licence: <a href="{kitlab.LICENCE_URL}">PolyForm Noncommercial 1.0.0</a> (no commercial use).<br>'
-    f"{kitlab.REQUIRED_NOTICE}"
+    f"{kitlab.REQUIRED_NOTICE}<br><br>"
+    'Support bacoinz: <a href="https://ko-fi.com/bacoinz">Ko-fi</a> | '
+    '<a href="https://discord.gg/Y9vFzueQWw">Discord</a>. '
+    "The Ko-fi button of EZ KITMAKER only supports this tool's own development; it is voluntary and unlocks nothing."
 )
 
 
