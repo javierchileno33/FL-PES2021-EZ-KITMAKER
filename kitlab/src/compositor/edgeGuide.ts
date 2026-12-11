@@ -76,7 +76,7 @@ const MARKS: Mark[] = [
 const COLOR: Record<Kind, string> = { seam: '#ffd400', end: '#00e5ff', mid: '#ffffff', zone: '#ffffff' }
 
 /** `view`: the garment shown alone, or null for the full texture; `sc`: screen pixels per texture pixel. */
-export function paintEdgeGuide(g: CanvasRenderingContext2D, sc: number, view: PartView | null): void {
+export function paintEdgeGuide(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, sc: number, view: PartView | null): void {
   g.save()
   g.textAlign = 'center'
   g.textBaseline = 'middle'

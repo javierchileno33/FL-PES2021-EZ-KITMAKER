@@ -125,6 +125,11 @@ fn channel(data: &[u8], w: usize, h: usize) -> Result<Vec<u8>> {
 
 /// The pixel layers of a document (folders left out).
 pub fn read(file: &[u8]) -> Result<Vec<Layer>> {
+    Ok(read_visible(file)?.into_iter().map(|(l, _)| l).collect())
+}
+
+/// The pixel layers from the bottom one up, each with whether its eye is on.
+pub fn read_visible(file: &[u8]) -> Result<Vec<(Layer, bool)>> {
     let mut c = Cur { b: file, p: 0 };
     if c.take(4)? != b"8BPS" || c.u16()? != 1 { bail!("não é um ficheiro PSD"); }
     c.take(6 + 2 + 8)?;
@@ -138,7 +143,7 @@ pub fn read(file: &[u8]) -> Result<Vec<Layer>> {
         let r: Vec<i32> = (0..4).map(|_| c.u32().map(|v| v as i32)).collect::<Result<_>>()?;
         let n = c.u16()?;
         let channels: Vec<(i16, usize)> = (0..n).map(|_| Ok((c.u16()? as i16, c.u32()? as usize))).collect::<Result<_>>()?;
-        c.take(12)?;
+        let visible = c.take(12)?[10] & 2 == 0; // blend signature, key, opacity, clipping, flags (bit 1: hidden), filler
         let extra = c.u32()? as usize;
         let mut x = Cur { b: c.take(extra)?, p: 0 };
         for _ in 0..2 { let n = x.u32()? as usize; x.take(n)?; }
@@ -156,10 +161,10 @@ pub fn read(file: &[u8]) -> Result<Vec<Layer>> {
                 name = String::from_utf16_lossy(&wide).trim_end_matches('\0').to_string();
             }
         }
-        recs.push((r, channels, name));
+        recs.push((r, channels, name, visible));
     }
     let mut out = vec![];
-    for (r, channels, name) in recs {
+    for (r, channels, name, visible) in recs {
         let (w, h) = ((r[3] - r[1]).max(0) as usize, (r[2] - r[0]).max(0) as usize);
         if w > 30000 || h > 30000 || w * h > 64_000_000 { bail!("PSD: camada demasiado grande"); }
         let mut rgba = vec![0u8; w * h * 4];
@@ -170,7 +175,7 @@ pub fn read(file: &[u8]) -> Result<Vec<Layer>> {
             if w * h == 0 { continue; }
             for (i, v) in channel(data, w, h)?.into_iter().enumerate() { rgba[i * 4 + k] = v; }
         }
-        if w * h > 0 { out.push(Layer { name, group: String::new(), left: r[1], top: r[0], width: w as u32, height: h as u32, rgba }); }
+        if w * h > 0 { out.push((Layer { name, group: String::new(), left: r[1], top: r[0], width: w as u32, height: h as u32, rgba }, visible)); }
     }
     Ok(out)
 }
@@ -184,6 +189,7 @@ mod tests {
         let back = read(&write(8, 8, &[l("Fundo", "", 0), l("Painel · plate", "Marcador", 5), l("b", "Marcador", -1)])).unwrap();
         assert_eq!(back.iter().map(|l| (l.name.as_str(), l.left, l.top)).collect::<Vec<_>>(), [("Fundo", 0, -2), ("Painel · plate", 5, -2), ("b", -1, -2)]);
         assert_eq!(back[1].rgba, (0..24).collect::<Vec<u8>>());
+        assert!(read_visible(&write(8, 8, &[l("Fundo", "", 0)])).unwrap().iter().all(|(_, v)| *v), "layers written by us are visible");
         // PackBits: three of 7, then the literal 9
         assert_eq!(channel(&[0, 1, 0, 4, 0xFE, 7, 0, 9], 4, 1).unwrap(), [7, 7, 7, 9]);
     }

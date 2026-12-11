@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.0.14
+- **PES KitLab, *This part only*: *Export PSD*.** A Photoshop file with the garment on one layer and the edge names on another. Delete or hide the *Edge guide* layer and *Import PNG* now also takes the PSD back (hidden layers and *Edge guide* are left out; the rest is flattened).
+
 ## 0.0.13
 - **PES KitLab, *This part only* on the shirt: the short sleeves sit closer to the torso** (and the edge guide follows them).
 

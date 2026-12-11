@@ -83,6 +83,10 @@ export interface KcApi {
   pickFolder(title?: string): Promise<string | null>
   pickFiles(filters: { name: string; extensions: string[] }[], multi?: boolean): Promise<string[]>
   saveFile(defaultName: string, data: Uint8Array): Promise<string | null>
+  /** A 2048 × 2048 PSD; each layer is 2048 × 2048 RGBA, the bottom one first. */
+  savePsd(defaultName: string, layers: { name: string; data: Uint8Array | Uint8ClampedArray }[]): Promise<string | null>
+  /** A PSD flattened onto 2048 × 2048 without the layer called `skip` and without hidden layers. */
+  readPsdFlat(path: string, skip: string): Promise<RgbaImage | null>
 
   openGame(root: string): Promise<GameStatus>
   listTeams(): Promise<TeamInfo[]>

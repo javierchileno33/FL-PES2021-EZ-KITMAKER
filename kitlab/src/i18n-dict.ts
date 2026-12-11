@@ -1,5 +1,9 @@
 /** PT → [EN, ES]. Keys without trailing "…", "▸", "✓", ":" (i18n.ts handles those). */
 export const DICT: Record<string, [string, string]> = {
+  'Importar PNG / PSD': ['Import PNG / PSD', 'Importar PNG / PSD'],
+  'Exportar PSD': ['Export PSD', 'Exportar PSD'],
+  'Guarda um PSD com a peça numa camada e os nomes dos bordos noutra, para apagar essa antes de importar': ['Saves a PSD with the garment on one layer and the edge names on another, to delete before importing', 'Guarda un PSD con la prenda en una capa y los nombres de los bordes en otra, para borrarla antes de importar'],
+  'Não consegui ler o PSD': ['Could not read the PSD', 'No pude leer el PSD'],
   // ---- native dialogs
   'Pasta para as imagens da camada': ['Folder for the layer images', 'Carpeta para las imágenes de la capa'],
   'a pasta não tem screen.psd': ['the folder has no screen.psd', 'la carpeta no tiene screen.psd'],

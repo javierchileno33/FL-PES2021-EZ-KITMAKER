@@ -216,6 +216,57 @@ async fn save_file(app: AppHandle, request: Request<'_>) -> R<Option<String>> {
     }).await
 }
 
+// ---------------------------------------------------------------- layered PSD of one garment (guides on their own layer)
+/// Writes a 2048 × 2048 PSD from the layers of the request: header { name, layers: [{ name, blob }] }, bottom one first.
+#[tauri::command]
+async fn save_psd(app: AppHandle, request: Request<'_>) -> R<Option<String>> {
+    let (h, blobs) = unpack(raw_body(&request)?)?;
+    let name = h["name"].as_str().unwrap_or("file.psd").to_string();
+    let mut layers = vec![];
+    for l in h["layers"].as_array().cloned().unwrap_or_default() {
+        let blob = blobs.get(l["blob"].as_u64().unwrap_or(0) as usize).ok_or("camada em falta")?;
+        if blob.len() != 2048 * 2048 * 4 { return Err("camada com tamanho errado".into()); }
+        layers.push(game::psd::Layer { name: l["name"].as_str().unwrap_or("Layer").to_string(), group: String::new(), left: 0, top: 0, width: 2048, height: 2048, rgba: blob.to_vec() });
+    }
+    blocking(move || {
+        let Some(mut p) = save_dialog(&app, &name) else { return Ok(None) };
+        if p.extension().is_none() { p.set_extension("psd"); }
+        fs::write(&p, game::psd::write(2048, 2048, &layers)).map_err(e2s)?;
+        Ok(Some(p.to_string_lossy().into_owned()))
+    }).await
+}
+
+/// A PSD flattened onto 2048 × 2048: the layers that are visible, bottom to top, except the one called `skip` (the guides).
+#[tauri::command]
+async fn read_psd_flat(path: String, skip: String) -> R<Response> {
+    blocking(move || {
+        let len = fs::metadata(&path).map_err(e2s)?.len();
+        if len > 400_000_000 { return Err("Ficheiro demasiado grande".into()); }
+        let layers = game::psd::read_visible(&fs::read(&path).map_err(e2s)?).map_err(e2s)?;
+        let mut out = vec![0u8; 2048 * 2048 * 4];
+        for (l, visible) in layers {
+            if !visible || l.name.trim().eq_ignore_ascii_case(skip.trim()) { continue; }
+            for y in 0..l.height as i64 {
+                let ty = y + l.top as i64;
+                if !(0..2048).contains(&ty) { continue; }
+                for x in 0..l.width as i64 {
+                    let tx = x + l.left as i64;
+                    if !(0..2048).contains(&tx) { continue; }
+                    let s = ((y as usize) * l.width as usize + x as usize) * 4;
+                    let d = ((ty as usize) * 2048 + tx as usize) * 4;
+                    let sa = l.rgba[s + 3] as f32 / 255.0;
+                    if sa <= 0.0 { continue; }
+                    let da = out[d + 3] as f32 / 255.0;
+                    let oa = sa + da * (1.0 - sa);
+                    for k in 0..3 { out[d + k] = ((l.rgba[s + k] as f32 * sa + out[d + k] as f32 * da * (1.0 - sa)) / oa).round() as u8; }
+                    out[d + 3] = (oa * 255.0).round() as u8;
+                }
+            }
+        }
+        Ok(rgba_response(2048, 2048, out))
+    }).await
+}
+
 // ---------------------------------------------------------------- texture analyser (split a kit texture into colour layers)
 #[tauri::command]
 async fn analyze_texture(data_url: String, opts: Option<game::analyze::Opts>) -> R<Value> {
@@ -1258,7 +1309,7 @@ pub fn run() {
             get_settings, get_version, check_update, install_update, save_settings, pick_folder, export_kitserver, pick_files, save_file, open_game, list_teams, read_kit_texture,
             read_emblem, read_model, list_collars, list_number_sets, list_number_groups, read_file, list_fonts, user_font_files, decode_image_file, fetch_url, list_library, list_textures, export_team,
             restore_original, list_snapshots, save_snapshot, rename_snapshot, delete_snapshot, activate_snapshot, load_snapshot_project,
-            export_snapshot_zip, list_stored_teams, read_stored_kit, remap_teams, list_map_lines, list_kit_folders, read_comp_badge, team_badge, list_badge_comps, read_referee_folder, list_comp_groups, check_kits, read_folder_kit, map_folders, backup_original_zip, open_path, save_draft, load_draft, delete_draft, list_drafts, launch_game, save_user_template, export_kitlab, read_kitlab, read_kitlab_bytes, analyze_texture, vectorize_mask, list_user_templates, delete_user_template, save_user_layers, list_user_layers, delete_user_layers, list_template_images, template_dir_path, screen_pixel, licence_hint,
+            export_snapshot_zip, list_stored_teams, read_stored_kit, remap_teams, list_map_lines, list_kit_folders, read_comp_badge, team_badge, list_badge_comps, read_referee_folder, list_comp_groups, check_kits, read_folder_kit, map_folders, backup_original_zip, open_path, save_draft, load_draft, delete_draft, list_drafts, launch_game, save_user_template, export_kitlab, save_psd, read_psd_flat, read_kitlab, read_kitlab_bytes, analyze_texture, vectorize_mask, list_user_templates, delete_user_template, save_user_layers, list_user_layers, delete_user_layers, list_template_images, template_dir_path, screen_pixel, licence_hint,
             comp_list, comp_preview, comp_set, comp_team_stadium, comp_team_set, comp_reset_all, comp_pending, comp_apply, comp_export, comp_import,
             sb_files, sb_inspect, sb_texture, sb_make_copy, sb_import, sb_variants, sb_team_colors, sb_add_variant_file, sb_replace_texture, sb_export_texture, sb_plate_colors, sb_recolor, sb_set_uv, sb_set_shape, sb_scene, sb_anim, sb_export_images, sb_pieces, sb_export_psd, sb_import_images, sb_swap_images, sb_image_usage,
             script_result

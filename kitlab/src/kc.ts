@@ -61,6 +61,8 @@ export const kc: KcApi & { launchGame(): Promise<string> } = {
   pickFolder: (title) => call('pick_folder', { title: title && t(title) }), // native dialogs are not reached by the DOM translation
   pickFiles: (filters, multi) => call('pick_files', { filters: filters.map((f) => ({ ...f, name: t(f.name) })), multi }),
   saveFile: (name, data) => invoke('save_file', pack({ name }, [bytes(data)])),
+  savePsd: (name, layers) => invoke('save_psd', pack({ name, layers: layers.map((l, i) => ({ name: l.name, blob: i })) }, layers.map((l) => bytes(l.data)))),
+  readPsdFlat: async (path, skip) => rgba(await call<ArrayBuffer>('read_psd_flat', { path, skip })),
 
   openGame: (root) => call('open_game', { root }),
   listTeams: () => call('list_teams'),
