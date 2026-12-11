@@ -626,9 +626,9 @@ async fn list_textures(app: AppHandle, kind: String) -> R<Value> {
     let data_dir = app.state::<AppState>().data_dir.clone();
     blocking(move || {
         let (dir_name, old_name, cats, readme): (&str, &str, &[&str], &str) = if kind == "graphics" {
-            ("Graphics", "Gráficos", &GRAPHIC_CATS, "Gráficos: imagens PNG com o desenho completo.\r\n- 2048x2048 (ou outro quadrado) no layout do kit (como o KIT Template.png): aplicadas a toda a textura.\r\n- Outras proporções: desenho da frente, esticado sobre a camisola.\r\nTransparente = sem desenho. Põe cada imagem na pasta da categoria; podes criar pastas novas.\r\n")
+            ("Graphics", "Gráficos", &GRAPHIC_CATS, "Graphics: PNG images with the complete drawing.\r\n- 2048x2048 (or another square) in the kit layout (like KIT Template.png): applied to the whole texture.\r\n- Other proportions: a front drawing, stretched over the shirt.\r\nTransparent = no drawing. Put each image in its category folder; you can create new folders.\r\n")
         } else {
-            ("Patterns", "Padrões", &PATTERN_CATS, "Padrões: imagens que se repetem em mosaico (PNG, JPG, WEBP).\r\n- Preto sobre branco (ou desenho sobre transparente): o desenho toma a cor da camada.\r\n- A camada também pode usar as cores originais da imagem.\r\nPõe cada imagem na pasta da categoria; podes criar pastas novas.\r\n")
+            ("Patterns", "Padrões", &PATTERN_CATS, "Patterns: images repeated as tiles (PNG, JPG, WEBP).\r\n- Black on white (or a drawing on transparent): the drawing takes the layer's colour.\r\n- The layer can also use the image's original colours.\r\nPut each image in its category folder; you can create new folders.\r\n")
         };
         let base = data_dir.join("library").join(dir_name);
         // the old Portuguese folder becomes the new one; the default categories only go into a brand-new folder

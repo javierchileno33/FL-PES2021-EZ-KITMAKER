@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1
+- **PES KitLab: the texts still in Portuguese are now in English (and Spanish)**: editor options, tooltips, notices, competition names and error messages.
+
 ## 0.4.0
 - **PES KitLab: *Save* also sends the team to the game**, no need to import it from the *Kits* screen. If sending fails, the work stays saved and the message says why. The automatic periodic save does not touch the game.
 
