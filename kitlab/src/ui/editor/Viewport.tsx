@@ -19,6 +19,7 @@ import { SNAP_ANGLE } from '../guides'
 import { loadAsset, imgW, imgH, canvasToDataUrl } from '../../compositor/images'
 import { composeKit } from '../../compositor/compose'
 import { arrangePart, paintMoved, restorePart, viewShift, type PartView } from '../../compositor/partview'
+import { paintEdgeGuide } from '../../compositor/edgeGuide'
 import { assetFromFile } from '../../state'
 import { Row, Slider, Select, TeamColors, Pop } from '../common'
 import { CAM_LABELS, type Tab } from './consts'
@@ -63,6 +64,9 @@ export function Viewport({ tab, stage, prefs, kit, ab, render, cfg, openLayer, s
   const [full, setFull] = useState(false)
   const part: PartView | null = !full && (tab === 'shirt' || tab === 'shorts' || tab === 'socks') ? tab : null
   const shift = useRef({ dx: 0, dy: 0 })
+  // names of the edges and areas over the 2D view, on request; remembered between sessions
+  const [edges, setEdges] = useState(() => localStorage.getItem('kc.edgeGuide') === '1')
+  const toggleEdges = (): void => { localStorage.setItem('kc.edgeGuide', edges ? '0' : '1'); setEdges(!edges) }
   // "Remover do kit importado": rectangles drawn on the 2D texture (the Logos tab turns the tool on)
   const cleanOn = useCleanTool((s) => s.active)
   const [draft, setDraft] = useState<[number, number][] | null>(null) // the lasso being drawn
@@ -274,6 +278,7 @@ export function Viewport({ tab, stage, prefs, kit, ab, render, cfg, openLayer, s
                 }
                 paint()
                 if (part) paintMoved(part, g, paint)
+                if (edges) paintEdgeGuide(g, sc, part)
               }} />}
           {mode === '2d' && (tab === 'shirt' || tab === 'shorts' || tab === 'socks') && (
             <div className="part-bar">
@@ -281,6 +286,7 @@ export function Viewport({ tab, stage, prefs, kit, ab, render, cfg, openLayer, s
                 <button className={full ? '' : 'active'} onClick={() => setFull(false)}>Só esta peça</button>
                 <button className={full ? 'active' : ''} onClick={() => setFull(true)}>Textura completa</button>
               </div>
+              <button className={'btn small' + (edges ? ' primary' : '')} aria-pressed={edges} title="Mostra por cima o nome de cada borda e zona; não fica na textura" onClick={toggleEdges}>Guia de bordas</button>
               {part && <>
                 <button className="btn small" title="Guarda um PNG desta vista para editar no Photoshop" onClick={() => void exportPart(part)}>Exportar PNG</button>
                 <button className="btn small" title="Traz de volta o PNG editado, no mesmo formato" onClick={() => void importPart(part)}>Importar PNG</button>

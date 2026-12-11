@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.0.10
+- **PES KitLab, *Texture* view: *Edge guide* button.** Names each edge and area (shoulder, cuff, underarm, waist, seams, front and back) on top of the picture. It is never part of the texture, the exported PNG or the game. Follows 0.9.0: the numbering is now 0.0.10, 0.0.11 and so on.
+
 ## 0.9.0
 - **PES KitLab, *Texture* view on the *Shirt*, *Shorts* and *Socks* tabs shows only that garment.** On *Shirt* the short sleeves are placed where the socks are. *Export PNG* saves that view, you edit it in Photoshop and *Import PNG* brings it back in the same layout. *Full texture* shows everything as before.
 
