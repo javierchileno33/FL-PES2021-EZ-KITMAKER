@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.1
+- **5th kit and beyond on original clubs** (up to the 9th): the program now defines them in the game, also for kits sent from PES KitLab, when KitLab is closed. The 5th is not yet confirmed in a match.
+
 ## 0.7.0
 - **PES KitLab, *Automatic…*: separate *Shirt*, *Shorts* and *Socks* tabs**, each with its own photo and sliders. Shorts take a front photo (back optional), socks a photo of one sock or the pair. Making the shirt keeps the shorts and socks already made from photos.
 

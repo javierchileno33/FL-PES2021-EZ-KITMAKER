@@ -21,6 +21,22 @@ TEX = "/".join(kitreg.TEX_DIR_PARTS)
 FONT_KEYS = ("BackNumbersFile", "ChestNumbersFile", "LegNumbersFile", "NameFontFile")
 
 
+def _allow_fifth_and_more() -> None:
+    """The game builds kit names up to "9th" (FL_2027.exe) and its tables hold 10 kits per club, but the shared
+    core only knows up to the 4th: teach it the rest here, without touching the files the other tools share."""
+    for n in range(5, 10):
+        kind = f"{n}th"
+        kitreg.SLOT_TO_KIND.setdefault(f"p{n}", kind)
+        uniparam.UC_KIND.setdefault(kind, n - 1)  # 1st = 0 ... 4th = 3, so 5th = 4
+        if f"{kind}_realUni" not in uniparam.KIND_ORDER:
+            order = list(uniparam.KIND_ORDER)
+            order.insert(order.index(f"{n - 1}th_realUni") + 1, f"{kind}_realUni")
+            uniparam.KIND_ORDER = type(uniparam.KIND_ORDER)(order)
+
+
+_allow_fifth_and_more()
+
+
 def is_original(tid: int) -> bool:
     return not uniparam.kit_key(tid)[1].endswith("_ACL_")
 
@@ -140,11 +156,19 @@ def repair(session) -> list[int]:
     """Fix original clubs whose FLOTPE kit folder lost kits or has an unregistered one (installed by an
     older version, or exported from PES KitLab). Returns the club ids that changed."""
     session.kits.refresh_sider_map()
-    ours = os.path.normcase(os.path.abspath(os.path.join(session.sider_dir, "content", "kits", "FLOTPE")))
+    kits = os.path.join(session.sider_dir, "content", "kits")
+    ours = os.path.normcase(os.path.abspath(os.path.join(kits, "FLOTPE")))
+    lab = os.path.normcase(os.path.abspath(os.path.join(kits, "KitCreator")))
     fixed = []
     for tid, folder in sorted(session.kits.sider_map.items()):
         path = os.path.normcase(os.path.abspath(folder))
-        if tid not in session.db.teams or not is_original(tid) or not path.startswith(ours + os.sep):
+        if tid not in session.db.teams or not is_original(tid):
+            continue
+        if path.startswith(lab + os.sep):  # exported by PES KitLab: it has every kit, only the new ones need defining
+            if register_extra_kits(session, tid, folder):
+                fixed.append(tid)
+            continue
+        if not path.startswith(ours + os.sep):
             continue
         slots = sorted(kitreg.read_sider_slots(folder))
         copied = []
