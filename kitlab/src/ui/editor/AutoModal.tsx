@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useApp, rawAssetFromFile } from '../../state'
 import type { Asset, KitDesign, Logos } from '../../model/design'
-import { uid, defaultDesign } from '../../model/design'
+import { uid, defaultDesign, kitAssetIds } from '../../model/design'
 import { generateSet, teamColorsFromPalette } from '../../model/templates'
 import { palette, loadAsset, trim, canvasToDataUrl } from '../../compositor/images'
 import { preparePhoto, renderPhotoKit, DEFAULT_FIT, type Fit, type PhotoParts } from '../../auto'
@@ -23,26 +23,38 @@ export function AutoModal({ ctx, onClose }: { ctx: TabCtx; onClose: () => void }
   const [done, setDone] = useState(false)
   const [warn, setWarn] = useState<string>()
   const [busy, setBusy] = useState(false)
-  const added = useRef<string>()
+  const added = useRef<string[]>([]) // assets this window put in the project
   const changed = useRef(false)
 
-  const put = (k: KitDesign, asset: Asset | undefined, record: boolean): void => {
+  const put = (k: KitDesign, list: Asset[], record: boolean): void => {
     const old = added.current
-    added.current = asset?.id
+    const mine = list.filter((a) => old.includes(a.id) || !ctx.assets[a.id])
+    added.current = mine.map((a) => a.id)
     setProject((p) => {
       const all = { ...p.assets }
-      if (old) delete all[old]
-      if (asset) all[asset.id] = asset
+      for (const id of old) delete all[id]
+      for (const a of list) all[a.id] = a
       return { ...p, assets: all, kits: p.kits.map((x) => (x.slot === kit.slot ? k : x)) }
     }, record)
   }
-  const show = (k: KitDesign, asset?: Asset): void => {
-    put(k, asset, !changed.current) // one undo step for the whole session of the window
+  const show = (k: KitDesign, list: Asset[] = []): void => {
+    put(k, list, !changed.current) // one undo step for the whole session of the window
     changed.current = true
     setDone(true)
   }
   const cancel = (): void => {
-    if (changed.current) put(kit, undefined, false)
+    if (changed.current) put(kit, [], false)
+    onClose()
+  }
+  /** Keeps the result; the shirt painted the time before is dropped from the project when no kit uses it. */
+  const accept = (): void => {
+    const old = kit.layers.find((l) => l.id === PHOTO_LAYER)?.assetId
+    if (old) setProject((p) => {
+      if (!p.assets[old] || p.kits.some((k) => kitAssetIds(k).has(old))) return p
+      const all = { ...p.assets }
+      delete all[old]
+      return { ...p, assets: all }
+    }, false)
     onClose()
   }
   const keep = (k: KitDesign): KitDesign => ({ ...k, slot: kit.slot, numbers: kit.numbers, config: kit.config, competition: kit.competition })
@@ -74,9 +86,26 @@ export function AutoModal({ ctx, onClose }: { ctx: TabCtx; onClose: () => void }
     const off = <T extends { enabled: boolean }>(l: T): T => ({ ...l, enabled: false })
     const logos: Logos = { ...kit.logos, crest: off(kit.logos.crest), brand: off(kit.logos.brand), sponsor: off(kit.logos.sponsor), backSponsor: off(kit.logos.backSponsor), sleeveBadge: off(kit.logos.sleeveBadge), sponsors: [], backSponsors: [], sleeveBadges: [] }
     // no painted cuffs: they would cover the ones in the photo
-    show({ ...keep(base), cuffs: { ...base.cuffs!, style: 'none' }, logos, layers: [{ id: PHOTO_LAYER, name: 'Foto', kind: 'image', fit: 'uv', part: 'torso', assetId: asset.id, visible: true, opacity: 1, color: '#ffffff' }] }, asset)
+    const photo = { front: { asset: front!.id }, ...(back ? { back: { asset: back.id } } : {}), fit: f }
+    const list = [asset, front!, ...(back ? [back] : [])]
+    // the same photos moved around: only the painted layer changes, so what was edited since stays
+    const live = ctx.kit
+    if (live.photo?.front.asset === photo.front.asset && live.photo.back?.asset === photo.back?.asset && live.layers.some((l) => l.id === PHOTO_LAYER)) {
+      show({ ...live, photo, layers: live.layers.map((l) => (l.id === PHOTO_LAYER ? { ...l, assetId: asset.id } : l)) }, list)
+      return
+    }
+    show({ ...keep(base), photo, cuffs: { ...base.cuffs!, style: 'none' }, logos, layers: [{ id: PHOTO_LAYER, name: 'Foto', kind: 'image', fit: 'uv', part: 'torso', assetId: asset.id, visible: true, opacity: 1, color: '#ffffff' }] }, list)
     setWarn(out.sleeves ? undefined : 'Não encontrei as mangas na foto: ficam na cor da camisola')
   }
+  // opened again on a kit made from a photo: bring back its photos and placement, ready to adjust
+  useEffect(() => {
+    const p = kit.photo
+    const f = p && assets[p.front.asset]
+    if (!p || !f) return
+    const b = p.back ? assets[p.back.asset] : undefined
+    setFront(f); setBack(b); setFit(p.fit)
+    void run(async () => setParts(preparePhoto(await loadAsset(f), b ? await loadAsset(b) : undefined)))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const fromPhoto = (): Promise<void> => run(async () => {
     const p = preparePhoto(await loadAsset(front!), back ? await loadAsset(back) : undefined)
     setParts(p)
@@ -119,7 +148,7 @@ export function AutoModal({ ctx, onClose }: { ctx: TabCtx; onClose: () => void }
         {busy && <div className="muted small"><span className="spinner" /></div>}
         {warn && <div className="warn-box">⚠ {warn}</div>}
         <div className="btn-row">
-          <button className="btn primary" disabled={!done || busy} onClick={onClose}>Aceitar</button>
+          <button className="btn primary" disabled={!done || busy} onClick={accept}>Aceitar</button>
           <button className="btn ghost" disabled={busy} onClick={cancel}>Cancelar</button>
         </div>
         </div>

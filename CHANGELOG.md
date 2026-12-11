@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.0
+- **PES KitLab, *Automatic…*: the shirt can be adjusted again later.** The photo and the slider positions are saved with the kit, so reopening the window shows them; moving a slider only repaints the shirt and keeps what was edited since. Kits made from a photo before this version need the photo chosen once more.
+
 ## 0.5.0
 - **PES KitLab, *Kits* screen: red *Don't continue editing* button** next to *Continue editing*. It closes the project without deleting anything; *Reopen project* (in the team list) brings it back, and saving the team again does too.
 

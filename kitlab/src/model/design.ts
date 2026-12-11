@@ -353,6 +353,8 @@ export interface KitBase {
 
 export interface KitDesign {
   slot: string
+  /** the photos the auto kit maker painted the shirt from, and how it placed them: so it can be adjusted again */
+  photo?: { front: { asset: string }; back?: { asset: string }; fit: { width: number; height: number; dx: number; dy: number } }
   base: KitBase
   colors: KitColors
   torso: PatternSpec
