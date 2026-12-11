@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.8.0
+- **Kits saved in PES KitLab are registered in the game right away** (a 5th kit, new clubs), without closing KitLab. The EZ KITMAKER window has to stay open.
+
 ## 0.7.1
 - **5th kit and beyond on original clubs** (up to the 9th): the program now defines them in the game, also for kits sent from PES KitLab, when KitLab is closed. The 5th is not yet confirmed in a match.
 

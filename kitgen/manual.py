@@ -3,6 +3,7 @@ fixing new clubs (UniformParameter), undo, UV test kit."""
 
 from __future__ import annotations
 
+import glob
 import os
 import sys
 
@@ -35,6 +36,7 @@ class ManualHub(QMainWindow):
         self.session = None
         self._thread = None
         self._kitlab_proc = None
+        self._kitlab_seen = None
 
         c = QWidget()
         v = QVBoxLayout(c)
@@ -101,10 +103,11 @@ class ManualHub(QMainWindow):
     def open_kitlab(self):
         try:
             self._kitlab_proc = kitlab.launch()
+            self._kitlab_seen = self._kitlab_exports()
         except Exception as exc:
             QMessageBox.critical(self, "PES KitLab", str(exc))
             return
-        self.status.showMessage("PES KitLab opened. When you close it, clubs it exported are registered for the kit-server automatically.")
+        self.status.showMessage("PES KitLab opened. Keep this window open: kits you save there are registered in the game right away.")
 
     # --- game --------------------------------------------------------------------------------
     def detect_games(self):
@@ -169,12 +172,31 @@ class ManualHub(QMainWindow):
         return tid, (t.name if t else f"team_{tid}")
 
     # --- PES KitLab process ------------------------------------------------------------------
-    def _poll_kitlab(self):
-        if self._kitlab_proc is not None and self._kitlab_proc.poll() is not None:
-            self._kitlab_proc = None
-            self._after_kitlab()
+    def _kitlab_exports(self):
+        """Changes whenever PES KitLab sends a team to the game: it rewrites map.txt and the team's order.ini."""
+        if not self.session or not self.session.sider_dir:
+            return None
+        kits = os.path.join(self.session.sider_dir, "content", "kits")
+        files = [os.path.join(kits, "map.txt")]
+        files += glob.glob(os.path.join(glob.escape(kits), "KitCreator", "*", "*", "*order.ini"))
+        return tuple(sorted((f, os.path.getmtime(f)) for f in files if os.path.isfile(f)))
 
-    def _after_kitlab(self):
+    def _poll_kitlab(self):
+        if self._kitlab_proc is None:
+            return
+        if self._kitlab_proc.poll() is not None:
+            self._kitlab_proc = None
+            self._after_kitlab("PES KitLab closed.")
+            return
+        try:
+            now = self._kitlab_exports()
+        except OSError:  # being rewritten: look again on the next tick
+            return
+        if now != self._kitlab_seen:
+            self._kitlab_seen = now
+            self._after_kitlab("Kits received from PES KitLab.")
+
+    def _after_kitlab(self, what: str):
         """PES KitLab does not register new clubs in UniformParameter.bin (kits.lua then says 'unlicensed'): do it now."""
         if not self.session or not self.session.sider_dir:
             return
@@ -182,10 +204,10 @@ class ManualHub(QMainWindow):
             self.session.kits.refresh_sider_map()
             fixed = sorted(set(kitreg.repair_all(self.session) + originals.repair(self.session)))
         except Exception as exc:
-            self.status.showMessage(f"PES KitLab closed. Could not register new clubs: {exc}")
+            self.status.showMessage(f"{what} Could not register new kits: {exc}")
             return
-        self.status.showMessage(f"PES KitLab closed. Fixed {len(fixed)} club(s) for the kit-server: {', '.join(map(str, fixed))}."
-                                if fixed else "PES KitLab closed. Nothing to register.")
+        self.status.showMessage(f"{what} Registered kits of {len(fixed)} club(s): {', '.join(map(str, fixed))}."
+                                if fixed else f"{what} Nothing new to register.")
 
     # --- other tools ---------------------------------------------------------------------------
     def fix_new_clubs(self):
