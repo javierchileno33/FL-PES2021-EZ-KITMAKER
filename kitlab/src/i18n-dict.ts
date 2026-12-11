@@ -1,5 +1,8 @@
 /** PT → [EN, ES]. Keys without trailing "…", "▸", "✓", ":" (i18n.ts handles those). */
 export const DICT: Record<string, [string, string]> = {
+  // ---- native dialogs
+  'Pasta para as imagens da camada': ['Folder for the layer images', 'Carpeta para las imágenes de la capa'],
+  'a pasta não tem screen.psd': ['the folder has no screen.psd', 'la carpeta no tiene screen.psd'],
   // ---- edge guide
   'Tira da gola': ['Collar strip', 'Tira del cuello'],
   'Guia de bordas': ['Edge guide', 'Guía de bordes'],

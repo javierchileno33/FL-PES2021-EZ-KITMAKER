@@ -124,7 +124,7 @@ export function Bulk(): JSX.Element {
 
   const exportCsv = async (): Promise<void> => {
     const lines = ['teamId,name,color1,color2,color3,crestUrl,brandUrl,sponsorUrl', ...rows.map((r) => `${r.teamId},"${r.name.replace(/"/g, '""')}",${r.c1},${r.c2},${r.c3},,,`)]
-    const p = await window.kc.saveFile('equipas.csv', new TextEncoder().encode(lines.join('\r\n')))
+    const p = await window.kc.saveFile('teams.csv', new TextEncoder().encode(lines.join('\r\n')))
     if (p) notify('ok', 'CSV guardado: ' + p)
   }
   const importCsv = async (): Promise<void> => {

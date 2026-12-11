@@ -205,7 +205,7 @@ fn save_dialog(app: &AppHandle, name: &str) -> Option<PathBuf> {
 #[tauri::command]
 async fn save_file(app: AppHandle, request: Request<'_>) -> R<Option<String>> {
     let (h, blobs) = unpack(raw_body(&request)?)?;
-    let name = h["name"].as_str().unwrap_or("ficheiro").to_string();
+    let name = h["name"].as_str().unwrap_or("file").to_string();
     let data = blobs.first().map(|b| b.to_vec()).unwrap_or_default();
     blocking(move || {
         let Some(mut p) = save_dialog(&app, &name) else { return Ok(None) };
@@ -637,7 +637,8 @@ async fn list_textures(app: AppHandle, kind: String) -> R<Value> {
         if !base.exists() && old.exists() { let _ = fs::rename(&old, &base); }
         let fresh = !base.exists();
         if fresh { for c in cats { let _ = fs::create_dir_all(base.join(c)); } }
-        let rd = base.join("LEIA-ME.txt");
+        let rd = base.join("README.txt");
+        let _ = fs::remove_file(base.join("LEIA-ME.txt")); // the old Portuguese name of the same note
         if !rd.exists() { let _ = fs::write(&rd, readme.replace("\\r\\n", "\r\n")); }
         let re = Regex::new(r"(?i)\.(png|webp|jpe?g|gif|bmp)$").unwrap();
         let mut items = vec![];
@@ -994,7 +995,7 @@ async fn comp_apply(app: AppHandle) -> R<()> {
 async fn comp_export(app: AppHandle) -> R<Option<String>> {
     blocking(move || {
         let z = app.state::<AppState>().store()?.comp_pack().map_err(e2s)?;
-        let Some(mut p) = save_dialog(&app, "competicoes.kcpack") else { return Ok(None) };
+        let Some(mut p) = save_dialog(&app, "competitions.kcpack") else { return Ok(None) };
         if p.extension().is_none() { p.set_extension("kcpack"); }
         fs::write(&p, z).map_err(e2s)?;
         Ok(Some(p.to_string_lossy().into_owned()))
@@ -1006,7 +1007,7 @@ async fn comp_import(app: AppHandle) -> R<Option<Vec<String>>> {
     blocking(move || {
         let path = match std::env::var_os("KC_PICK_FILE") {
             Some(p) => Some(PathBuf::from(p)),
-            None => app.dialog().file().add_filter("Pacote de competições", &["kcpack", "zip"]).blocking_pick_file().and_then(|p| p.into_path().ok()),
+            None => app.dialog().file().add_filter("Competition pack", &["kcpack", "zip"]).blocking_pick_file().and_then(|p| p.into_path().ok()),
         };
         let Some(path) = path else { return Ok(None) };
         let data = fs::read(&path).map_err(e2s)?;

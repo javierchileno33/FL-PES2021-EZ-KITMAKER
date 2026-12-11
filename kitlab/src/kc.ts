@@ -3,6 +3,7 @@
  * Binary results come back as raw ArrayBuffers; big uploads (export, saveFile) go as one packed raw body:
  * [u32 headerLen][header JSON][blob…], header.blobs = byte lengths.
  */
+import { t } from './i18n'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type { KcApi, MeshDto } from '@shared/ipc'
@@ -57,8 +58,8 @@ export const kc: KcApi & { launchGame(): Promise<string> } = {
     return () => { dead = true; off?.() }
   },
   saveSettings: (s) => call('save_settings', { s }),
-  pickFolder: (title) => call('pick_folder', { title }),
-  pickFiles: (filters, multi) => call('pick_files', { filters, multi }),
+  pickFolder: (title) => call('pick_folder', { title: title && t(title) }), // native dialogs are not reached by the DOM translation
+  pickFiles: (filters, multi) => call('pick_files', { filters: filters.map((f) => ({ ...f, name: t(f.name) })), multi }),
   saveFile: (name, data) => invoke('save_file', pack({ name }, [bytes(data)])),
 
   openGame: (root) => call('open_game', { root }),

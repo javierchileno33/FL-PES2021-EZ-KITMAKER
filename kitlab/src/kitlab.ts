@@ -5,6 +5,7 @@
  * this module checks every kit, and the kits go through the same format migrations as any saved kit.
  * Format 1 had one kit (`kit`); format 2 has a list (`kits`). Both are read.
  */
+import { t } from './i18n'
 import { create } from 'zustand'
 import type { Asset, KitDesign, LogoPlacement, TeamProject } from './model/design'
 import { KIT_VERSION, SLOT_LABEL, kitAssetIds, migrateKit, migrateProject, remapKitAssets, slotOrder, uid } from './model/design'
@@ -107,7 +108,7 @@ export function buildKitlabFrom(src: KitlabSource, keys: string[], version: stri
   const map: Record<string, string> = {}
   ids.forEach((id, i) => { map[id] = 'a' + (i + 1) })
   const crests = new Set(kits.map((x) => x.crestId)), brands = new Set(kits.map((x) => x.brandId))
-  const one = chosen.length === 1 ? (src.kind === 'templates' ? chosen[0].label : `${src.team} ${chosen[0].kit.slot}`) : src.name
+  const one = chosen.length === 1 ? (src.kind === 'templates' ? t(chosen[0].label) : `${src.team} ${chosen[0].kit.slot}`) : src.name
   const manifest = {
     format: 'kitlab',
     formatVersion: KITLAB_FORMAT,

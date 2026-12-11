@@ -38,7 +38,7 @@ export interface ViewportProps {
   dims: Record<string, { w: number; h: number }>; teamColors: string[]; onPickColor: (hex: string) => void
 }
 
-const PART_NAME: Record<PartView, string> = { shirt: 'camisola', shorts: 'calcoes', socks: 'meias' }
+const PART_NAME: Record<PartView, string> = { shirt: 'shirt', shorts: 'shorts', socks: 'socks' }
 
 /** The kit's texture as it goes to an image program: no fabric or stitching, which are added again over what comes back. */
 async function plainSheet(kit: KitDesign, assets: Parameters<typeof composeKit>[1]): Promise<OffscreenCanvas> {
@@ -159,7 +159,7 @@ export function Viewport({ tab, stage, prefs, kit, ab, render, cfg, openLayer, s
       const back = restorePart(v, edited, pixels(await plainSheet(kit, project!.assets)))
       const c = new OffscreenCanvas(2048, 2048)
       c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(back), 2048, 2048), 0, 0)
-      const asset = { id: uid(), name: 'editado ' + PART_NAME[v], dataUrl: await canvasToDataUrl(c) }
+      const asset = { id: uid(), name: 'edited ' + PART_NAME[v], dataUrl: await canvasToDataUrl(c) }
       const layer: OverlayLayer = { id: 'edited-' + v, name: 'Editado por fora', kind: 'image', fit: 'uv', part: v === 'shirt' ? 'torso' : v, assetId: asset.id, visible: true, opacity: 1, color: '#ffffff' }
       const parts: string[] = v === 'shirt' ? ['torso', 'shirt', 'sleeves'] : [v]
       const off = <T extends { enabled: boolean }>(l: T): T => ({ ...l, enabled: false })

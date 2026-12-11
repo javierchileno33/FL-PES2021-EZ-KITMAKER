@@ -453,15 +453,15 @@ impl Store {
             }
         }
         if list.is_empty() { bail!("não há nada para exportar"); }
-        fs::write(dir.join("ecra.psd"), psd::write(1920, 1080, &layers))?;
+        fs::write(dir.join("screen.psd"), psd::write(1920, 1080, &layers))?;
         fs::write(dir.join(PSD_LIST), serde_json::to_vec_pretty(&list)?)?;
         Ok(list.len())
     }
 
-    /// Puts the layers of `ecra.psd` that were changed back into the textures.
+    /// Puts the layers of `screen.psd` that were changed back into the textures.
     fn sb_import_psd(&self, folder: &str, dir: &Path) -> Result<SbImported> {
         let list: Vec<SbPsdEntry> = serde_json::from_slice(&fs::read(dir.join(PSD_LIST))?)?;
-        let layers = psd::read(&fs::read(dir.join("ecra.psd")).map_err(|_| anyhow!("a pasta não tem ecra.psd"))?)?;
+        let layers = psd::read(&fs::read(dir.join("screen.psd")).or_else(|_| fs::read(dir.join("ecra.psd"))).map_err(|_| anyhow!("a pasta não tem screen.psd"))?)?;
         let mut changed = vec![];
         for e in &list {
             let Some(l) = layers.iter().find(|l| l.name == e.layer) else { continue };

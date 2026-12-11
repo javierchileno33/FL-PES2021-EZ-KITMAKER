@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.0.12
+- **PES KitLab exports in English**: the exported PNGs of a garment are `_shirt`, `_shorts` and `_socks`, plus `teams.csv`, `competitions.kcpack`, `screen.psd` and `README.txt`, and the folder and file dialogs follow the app's language.
+
 ## 0.0.11
 - **PES KitLab, names with *PC font* come out right.** Letters from O to Z were garbled in the preview, and in the exported name texture, on teams whose original name file is 1024 × 256 (most of the game's). Save the kit again to fix one already sent to the game.
 
