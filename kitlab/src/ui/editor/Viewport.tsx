@@ -153,25 +153,27 @@ export function Viewport({ tab, stage, prefs, kit, ab, render, cfg, openLayer, s
       if (p) notify('ok', 'Textura exportada: ' + p)
     } catch (e) { notify('err', String((e as Error).message ?? e)) }
   }
-  /** The same view as a Photoshop file: the garment on one layer and the edge names on another, to delete before importing. */
-  const exportPsd = async (v: PartView): Promise<void> => {
+  /** The same view as a Photoshop (PSD) or GIMP (XCF) file: the garment on one layer and the edge names on another, to delete before importing. */
+  const exportPsd = async (v: PartView, ext: 'psd' | 'xcf' = 'psd'): Promise<void> => {
     try {
       const sheet = arrangePart(v, await plainSheet(kit, project!.assets), new OffscreenCanvas(2048, 2048))
       const guide = new OffscreenCanvas(2048, 2048)
       paintEdgeGuide(guide.getContext('2d')!, 0.5, v)
       const rgba = (c: OffscreenCanvas): Uint8Array => { const d = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, 2048, 2048).data; return new Uint8Array(d.buffer, d.byteOffset, d.length) }
-      const p = await window.kc.savePsd(`${project!.teamName}_${kit.slot}_${PART_NAME[v]}.psd`, [{ name: PART_NAME[v], data: rgba(sheet) }, { name: GUIDE_LAYER, data: rgba(guide) }])
+      const p = await window.kc.savePsd(`${project!.teamName}_${kit.slot}_${PART_NAME[v]}.${ext}`, [{ name: PART_NAME[v], data: rgba(sheet) }, { name: GUIDE_LAYER, data: rgba(guide) }])
       if (p) notify('ok', 'Textura exportada: ' + p)
     } catch (e) { notify('err', String((e as Error).message ?? e)) }
   }
   const importPart = async (v: PartView): Promise<void> => {
     try {
-      const [path] = await window.kc.pickFiles([{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'webp', 'dds', 'psd'] }])
+      const [path] = await window.kc.pickFiles([{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'webp', 'dds', 'psd', 'xcf'] }])
       if (!path) return
       let edited: Uint8ClampedArray
-      if (/\.psd$/i.test(path)) {
-        const flat = await window.kc.readPsdFlat(path, GUIDE_LAYER)
-        if (!flat) throw new Error('Não consegui ler o PSD')
+      if (/\.(psd|xcf)$/i.test(path)) {
+        const xcf = /\.xcf$/i.test(path)
+        if (xcf) notify('ok', 'A abrir o ficheiro no GIMP… pode demorar uns segundos')
+        const flat = await (xcf ? window.kc.readXcfFlat(path, GUIDE_LAYER) : window.kc.readPsdFlat(path, GUIDE_LAYER))
+        if (!flat) throw new Error(xcf ? 'Não consegui ler o XCF' : 'Não consegui ler o PSD')
         edited = new Uint8ClampedArray(flat.data.buffer, flat.data.byteOffset, flat.data.length)
       } else edited = pixels(await loadAsset(await assetFromFile(path, Infinity)) as CanvasImageSource)
       const back = restorePart(v, edited, pixels(await plainSheet(kit, project!.assets)))
@@ -308,7 +310,8 @@ export function Viewport({ tab, stage, prefs, kit, ab, render, cfg, openLayer, s
               {part && <>
                 <button className="btn small" title="Guarda um PNG desta vista para editar no Photoshop" onClick={() => void exportPart(part)}>Exportar PNG</button>
                 <button className="btn small" title="Guarda um PSD com a peça numa camada e os nomes dos bordos noutra, para apagar essa antes de importar" onClick={() => void exportPsd(part)}>Exportar PSD</button>
-                <button className="btn small" title="Traz de volta o PNG editado, no mesmo formato" onClick={() => void importPart(part)}>Importar PNG / PSD</button>
+                <button className="btn small" title="Guarda um XCF (GIMP) com a peça numa camada e os nomes dos bordos noutra, para apagar essa antes de importar" onClick={() => void exportPsd(part, 'xcf')}>Exportar XCF</button>
+                <button className="btn small" title="Traz de volta o PNG editado, no mesmo formato (o XCF precisa do GIMP 3 instalado)" onClick={() => void importPart(part)}>Importar PNG / PSD / XCF</button>
               </>}
             </div>
           )}

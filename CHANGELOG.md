@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.0.17
+- **PES KitLab, Texture view: export and import GIMP files (.xcf).** *Export XCF* saves the same two layers as the PSD (garment + "Edge guide"); *Import PNG / PSD / XCF* reads it back. Reading an .xcf is done by GIMP 3 itself (it must be installed; it takes a few seconds): the guide layer and hidden layers are left out.
+
 ## 0.0.16
 - **PES KitLab, Shorts and Socks: put a layer on one leg only.** Every layer of these tabs (images, shapes, text) has two new options, *Left leg only* and *Right leg only* (left = the player's left). The logos of the Logos tab already had their own leg selector.
 

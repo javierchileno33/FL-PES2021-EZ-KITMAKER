@@ -230,9 +230,23 @@ async fn save_psd(app: AppHandle, request: Request<'_>) -> R<Option<String>> {
     }
     blocking(move || {
         let Some(mut p) = save_dialog(&app, &name) else { return Ok(None) };
-        if p.extension().is_none() { p.set_extension("psd"); }
-        fs::write(&p, game::psd::write(2048, 2048, &layers)).map_err(e2s)?;
+        let xcf = p.extension().map_or(name.to_ascii_lowercase().ends_with(".xcf"), |x| x.eq_ignore_ascii_case("xcf"));
+        if p.extension().is_none() { p.set_extension(if xcf { "xcf" } else { "psd" }); }
+        fs::write(&p, if xcf { game::xcf::write(2048, 2048, &layers) } else { game::psd::write(2048, 2048, &layers) }).map_err(e2s)?;
         Ok(Some(p.to_string_lossy().into_owned()))
+    }).await
+}
+
+/// A GIMP file flattened onto 2048 × 2048 (GIMP does the reading), without the layer called `skip` and without hidden layers.
+#[tauri::command]
+async fn read_xcf_flat(path: String, skip: String) -> R<Response> {
+    blocking(move || {
+        let png = std::env::temp_dir().join(format!("kitlab-xcf-{}.png", std::process::id()));
+        game::gimp::xcf_to_png(Path::new(&path), &skip, &png).map_err(e2s)?;
+        let img = image::open(&png).map_err(e2s)?;
+        let _ = fs::remove_file(&png);
+        let img = if img.width() == 2048 && img.height() == 2048 { img } else { img.resize_exact(2048, 2048, image::imageops::FilterType::Lanczos3) };
+        Ok(rgba_response(2048, 2048, img.to_rgba8().into_raw()))
     }).await
 }
 
@@ -1309,7 +1323,7 @@ pub fn run() {
             get_settings, get_version, check_update, install_update, save_settings, pick_folder, export_kitserver, pick_files, save_file, open_game, list_teams, read_kit_texture,
             read_emblem, read_model, list_collars, list_number_sets, list_number_groups, read_file, list_fonts, user_font_files, decode_image_file, fetch_url, list_library, list_textures, export_team,
             restore_original, list_snapshots, save_snapshot, rename_snapshot, delete_snapshot, activate_snapshot, load_snapshot_project,
-            export_snapshot_zip, list_stored_teams, read_stored_kit, remap_teams, list_map_lines, list_kit_folders, read_comp_badge, team_badge, list_badge_comps, read_referee_folder, list_comp_groups, check_kits, read_folder_kit, map_folders, backup_original_zip, open_path, save_draft, load_draft, delete_draft, list_drafts, launch_game, save_user_template, export_kitlab, save_psd, read_psd_flat, read_kitlab, read_kitlab_bytes, analyze_texture, vectorize_mask, list_user_templates, delete_user_template, save_user_layers, list_user_layers, delete_user_layers, list_template_images, template_dir_path, screen_pixel, licence_hint,
+            export_snapshot_zip, list_stored_teams, read_stored_kit, remap_teams, list_map_lines, list_kit_folders, read_comp_badge, team_badge, list_badge_comps, read_referee_folder, list_comp_groups, check_kits, read_folder_kit, map_folders, backup_original_zip, open_path, save_draft, load_draft, delete_draft, list_drafts, launch_game, save_user_template, export_kitlab, save_psd, read_psd_flat, read_xcf_flat, read_kitlab, read_kitlab_bytes, analyze_texture, vectorize_mask, list_user_templates, delete_user_template, save_user_layers, list_user_layers, delete_user_layers, list_template_images, template_dir_path, screen_pixel, licence_hint,
             comp_list, comp_preview, comp_set, comp_team_stadium, comp_team_set, comp_reset_all, comp_pending, comp_apply, comp_export, comp_import,
             sb_files, sb_inspect, sb_texture, sb_make_copy, sb_import, sb_variants, sb_team_colors, sb_add_variant_file, sb_replace_texture, sb_export_texture, sb_plate_colors, sb_recolor, sb_set_uv, sb_set_shape, sb_scene, sb_anim, sb_export_images, sb_pieces, sb_export_psd, sb_import_images, sb_swap_images, sb_image_usage,
             script_result

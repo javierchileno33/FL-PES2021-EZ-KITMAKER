@@ -4,6 +4,8 @@ pub mod cpk;
 pub mod fmdl;
 pub mod index;
 pub mod psd;
+pub mod xcf;
+pub mod gimp;
 pub mod sidermaps;
 pub mod pesdb;
 pub mod kitserver;

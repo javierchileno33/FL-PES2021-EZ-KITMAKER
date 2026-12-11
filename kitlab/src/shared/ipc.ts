@@ -87,6 +87,8 @@ export interface KcApi {
   savePsd(defaultName: string, layers: { name: string; data: Uint8Array | Uint8ClampedArray }[]): Promise<string | null>
   /** A PSD flattened onto 2048 × 2048 without the layer called `skip` and without hidden layers. */
   readPsdFlat(path: string, skip: string): Promise<RgbaImage | null>
+  /** A GIMP .xcf flattened the same way (needs GIMP 3 installed: it does the reading). */
+  readXcfFlat(path: string, skip: string): Promise<RgbaImage | null>
 
   openGame(root: string): Promise<GameStatus>
   listTeams(): Promise<TeamInfo[]>

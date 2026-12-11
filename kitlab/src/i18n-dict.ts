@@ -1,5 +1,14 @@
 /** PT → [EN, ES]. Keys without trailing "…", "▸", "✓", ":" (i18n.ts handles those). */
 export const DICT: Record<string, [string, string]> = {
+  'Exportar XCF': ['Export XCF', 'Exportar XCF'],
+  'Guarda um XCF (GIMP) com a peça numa camada e os nomes dos bordos noutra, para apagar essa antes de importar': ['Saves an XCF (GIMP) with the garment on one layer and the edge names on another, to delete before importing', 'Guarda un XCF (GIMP) con la prenda en una capa y los nombres de los bordes en otra, para borrarla antes de importar'],
+  'Importar PNG / PSD / XCF': ['Import PNG / PSD / XCF', 'Importar PNG / PSD / XCF'],
+  'Traz de volta o PNG editado, no mesmo formato (o XCF precisa do GIMP 3 instalado)': ['Brings the edited picture back, in the same layout (XCF needs GIMP 3 installed)', 'Trae de vuelta la imagen editada, en el mismo formato (el XCF necesita GIMP 3 instalado)'],
+  'A abrir o ficheiro no GIMP… pode demorar uns segundos': ['Opening the file in GIMP… this can take a few seconds', 'Abriendo el archivo en GIMP… puede tardar unos segundos'],
+  'Não consegui ler o XCF': ['Could not read the XCF', 'No pude leer el XCF'],
+  'Não encontrei o GIMP 3 neste PC (é preciso para ler .xcf). Exporta a camada visível como PNG ou PSD.': ['GIMP 3 was not found on this PC (needed to read .xcf). Export the visible layer as PNG or PSD.', 'No encontré GIMP 3 en este PC (hace falta para leer .xcf). Exporta la capa visible como PNG o PSD.'],
+  'O GIMP demorou demasiado a abrir o ficheiro': ['GIMP took too long to open the file', 'GIMP tardó demasiado en abrir el archivo'],
+  'O GIMP não conseguiu abrir o .xcf (há alguma camada visível?)': ['GIMP could not open the .xcf (is any layer visible?)', 'GIMP no pudo abrir el .xcf (¿hay alguna capa visible?)'],
   'Só perna esquerda': ["Player's left leg only", 'Solo pierna izquierda'],
   'Só perna direita': ["Player's right leg only", 'Solo pierna derecha'],
   'Só meia esquerda': ["Player's left sock only", 'Solo media izquierda'],

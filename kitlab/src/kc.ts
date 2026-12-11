@@ -63,6 +63,7 @@ export const kc: KcApi & { launchGame(): Promise<string> } = {
   saveFile: (name, data) => invoke('save_file', pack({ name }, [bytes(data)])),
   savePsd: (name, layers) => invoke('save_psd', pack({ name, layers: layers.map((l, i) => ({ name: l.name, blob: i })) }, layers.map((l) => bytes(l.data)))),
   readPsdFlat: async (path, skip) => rgba(await call<ArrayBuffer>('read_psd_flat', { path, skip })),
+  readXcfFlat: async (path, skip) => rgba(await call<ArrayBuffer>('read_xcf_flat', { path, skip })),
 
   openGame: (root) => call('open_game', { root }),
   listTeams: () => call('list_teams'),
