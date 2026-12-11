@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.1
+- **Ko-fi button** in the top-right corner of EZ KITMAKER (on the first screen and in the Full auto and Manual windows; the embedded PES KitLab window is unchanged): opens https://ko-fi.com/javierchileno33 in the browser.
+
 ## 0.1.0
 - **FL / PES 2021 Kit Generator is now EZ KITMAKER** and the version counter restarts at 0.1.0 (last Kit Generator build was 0.4.5; every entry below is the history before the rename). The exe is `EZ.KITMAKER.<version>.exe` and releases use the tag `ez-v<version>` (old `v0.x` tags are the pre-rename Kit Generator builds). The data folder `%APPDATA%\FLKitGenerator` (undo history, PES KitLab) and the `# FL Kit Generator` markers in `map.txt` keep their names, so Undo and kits installed before keep working. No functional changes.
 

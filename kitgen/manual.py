@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
 from . import VERSION, detect, install, kitlab
 from .core import kitreg
 from .kits import kit21
-from .ui import SLOT_LABELS, Loader
+from .ui import SLOT_LABELS, add_kofi, Loader
 
 ABOUT = (
     "<b>PES KitLab</b> by bacoinz is the manual kit editor. This is a fork whose only changes are English as the "
@@ -30,6 +30,7 @@ class ManualHub(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(f"EZ KITMAKER {VERSION} - Manual")
+        add_kofi(self)
         self.resize(900, 760)
         self.session = None
         self._thread = None

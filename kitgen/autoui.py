@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 from . import VERSION, auto, design, detect, install, kitlab, numbers
 from .core import kitreg
 from .kits import kitmaker, kitphoto
-from .ui import SLOT_LABELS, ColourButton, Kit3DCanvas, Loader, pil_to_pixmap
+from .ui import SLOT_LABELS, add_kofi, ColourButton, Kit3DCanvas, Loader, pil_to_pixmap
 
 SHAPES = ("Straight", "Light curve", "Medium curve", "Extreme curve")
 
@@ -25,6 +25,7 @@ class AutoWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(f"EZ KITMAKER {VERSION} - Full auto")
+        add_kofi(self)
         self.resize(1360, 860)
         self.session = None
         self.kit: Image.Image = design.render(design.KitDesign())

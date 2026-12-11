@@ -6,8 +6,8 @@ import os
 import sys
 
 from PIL import Image
-from PySide6.QtCore import QObject, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QImage, QPixmap
+from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import QColor, QDesktopServices, QImage, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QColorDialog,
@@ -127,6 +127,26 @@ class Loader(QObject):
             self.done.emit(None, str(exc))
 
 
+
+KOFI_URL = "https://ko-fi.com/javierchileno33"
+
+
+def kofi_button(parent=None) -> QPushButton:
+    """Small Ko-fi support button; opens the page in the default browser."""
+    b = QPushButton("\u2615 Ko-fi", parent)
+    b.setToolTip("Support the author on Ko-fi")
+    b.setCursor(Qt.PointingHandCursor)
+    b.setStyleSheet("QPushButton{background:#ff5e5b;color:white;font-weight:bold;border:none;border-radius:4px;padding:3px 10px;margin:2px}"
+                    "QPushButton:hover{background:#e04643}")
+    b.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(KOFI_URL)))
+    return b
+
+
+def add_kofi(window) -> None:
+    """Put the Ko-fi button in the top-right corner of a QMainWindow."""
+    window.menuBar().setCornerWidget(kofi_button(window), Qt.TopRightCorner)
+
+
 class ModeDialog(QDialog):
     """First screen: Full auto or Manual."""
 
@@ -148,6 +168,10 @@ class ModeDialog(QDialog):
             b.clicked.connect(lambda _=False, k=key: self._pick(k))
             row.addWidget(b)
         v.addLayout(row)
+        k = QHBoxLayout()
+        k.addStretch(1)
+        k.addWidget(kofi_button(self))
+        v.addLayout(k)
 
     def _pick(self, key):
         self.choice = key
