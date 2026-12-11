@@ -196,26 +196,50 @@ function putSleeve(g: OffscreenCanvasRenderingContext2D, piece: C, x: number, w:
   g.restore()
 }
 
-export function photoKit(front: ImageBitmap, back?: ImageBitmap): PhotoKit {
+/** How the shirt photo is placed on the torso: width / height in %, shift in texture px (down and right are +). */
+export interface Fit { width: number; height: number; dx: number; dy: number }
+/** A shirt wraps around the body, so the photo's full width on the front looks stretched: a bit narrower by default. */
+export const DEFAULT_FIT: Fit = { width: 85, height: 100, dx: 0, dy: 0 }
+
+/** The pieces cut from the photos; placing them (renderPhotoKit) is quick, so it can follow the sliders. */
+export interface PhotoParts { front: C; back: C; frontPlain: C; backPlain: C; sleeve: (C | null)[]; main: string; accent: string }
+
+export function preparePhoto(front: ImageBitmap, back?: ImageBitmap): PhotoParts {
   const f = cutOut(front)
   if (!f) throw new Error('Não encontrei a camisola na foto: usa uma foto de frente com fundo liso')
   const { main, accent } = colours(f)
   const fb = body(f, main)
-  let bb: C
+  const frontPlain = backFromFront(fb)
+  let bb = frontPlain, backPlain = frontPlain
   if (back) {
     const b = cutOut(back)
     if (!b) throw new Error('Não encontrei a camisola na foto de trás')
     bb = body(b, main)
-  } else bb = backFromFront(fb)
+    backPlain = backFromFront(bb)
+  }
+  return { front: fb, back: bb, frontPlain, backPlain, sleeve: [sleeve(f, true, main), sleeve(f, false, main)], main: hex(...main), accent: hex(...accent) }
+}
+
+/** The photo's body on the torso (shoulder seam to hem), over the shirt's own pattern so that a narrower or
+ *  shorter photo leaves no bare edges. */
+function placed(photo: C, plain: C, fit: Fit): C {
+  const o = canvas(640, 1000), g = ctx2d(o)
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(plain, 0, 0, 640, 1000)
+  const w = 640 * fit.width / 100, h = 910 * fit.height / 100
+  g.drawImage(photo, (640 - w) / 2 + fit.dx, fit.dy, w, h)
+  return o
+}
+
+export function renderPhotoKit(p: PhotoParts, fit: Fit = DEFAULT_FIT): PhotoKit {
   const tex = canvas(2048, 2048), g = ctx2d(tex)
-  putTorso(g, fb, 960)
-  g.save(); g.translate(2048, 960); g.rotate(Math.PI); putTorso(g, bb, 0); g.restore() // the back hangs upside down above the seam
-  let sleeves = true
-  for (const left of [true, false]) {
-    const s = sleeve(f, left, main)
-    if (!s) { sleeves = false; continue }
+  putTorso(g, placed(p.front, p.frontPlain, fit), 960)
+  g.save(); g.translate(2048, 960); g.rotate(Math.PI); putTorso(g, placed(p.back, p.backPlain, fit), 0); g.restore() // the back hangs upside down above the seam
+  p.sleeve.forEach((s, i) => {
+    if (!s) return
+    const left = i === 0
     putSleeve(g, s, left ? 470 : 1284, 294, 952, 266) // short: cuff ≈ 470, shoulder 764 (mirrored on the other side)
     putSleeve(g, s, left ? 7 : 1348, 693, 392, 264) // long: top corners, shoulder ≈ 700 / 1348
-  }
-  return { tex, main: hex(...main), accent: hex(...accent), sleeves }
+  })
+  return { tex, main: p.main, accent: p.accent, sleeves: p.sleeve.every(Boolean) }
 }

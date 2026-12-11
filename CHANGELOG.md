@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+- **Fit the shirt photo**: *Automatic…* now has width, height, up/down and left/right sliders, and starts a bit narrower (85 %) because a shirt wraps around the body. The result goes straight onto the kit, so the 3D view shows it; *Cancel* restores the old one.
+- **The old *Full auto* window is removed** (it painted sleeves and shorts in the wrong places). The program now opens directly on PES KitLab and its tools.
+
 ## 0.2.0
 - **Auto kit maker inside PES KitLab**: open a kit, *General* tab, **Auto…**. It makes the kit from the crest colours (with *Another design*) or paints the shirt and sleeves from a front photo on a plain background (back photo optional). It uses KitLab's texture map, measured on the game's models, so short sleeves and shorts end up where the preview shows them. *Full auto* in EZ KITMAKER still uses the old map: prefer the one in KitLab.
 

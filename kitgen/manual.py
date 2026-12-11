@@ -29,7 +29,7 @@ ABOUT = (
 class ManualHub(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(f"EZ KITMAKER {VERSION} - Manual")
+        self.setWindowTitle(f"EZ KITMAKER {VERSION}")
         add_kofi(self)
         self.resize(900, 760)
         self.session = None
@@ -38,7 +38,7 @@ class ManualHub(QMainWindow):
 
         c = QWidget()
         v = QVBoxLayout(c)
-        v.addWidget(QLabel("<h2>Manual: PES KitLab</h2>"))
+        v.addWidget(QLabel("<h2>PES KitLab</h2>"))
         self.b_kitlab = QPushButton("OPEN PES KITLAB\nlayers, 3D model, designs, collars, numbers, export to the game")
         self.b_kitlab.setMinimumHeight(86)
         self.b_kitlab.setStyleSheet("QPushButton{background:#1565c0;color:white;font-weight:bold;font-size:15px;border-radius:8px}"

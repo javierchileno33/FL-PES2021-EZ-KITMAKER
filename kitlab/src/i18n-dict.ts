@@ -2094,4 +2094,7 @@ export const DICT: Record<string, [string, string]> = {
   'Não encontrei as mangas na foto: ficam na cor da camisola': ['No sleeves found in the photo: they stay in the shirt colour', 'No encontré las mangas en la foto: quedan del color de la camiseta'],
   'Não encontrei a camisola na foto: usa uma foto de frente com fundo liso': ['No shirt found in the photo: use a front photo on a plain background', 'No encontré la camiseta en la foto: usa una foto de frente con fondo liso'],
   'Não encontrei a camisola na foto de trás': ['No shirt found in the back photo', 'No encontré la camiseta en la foto de espalda'],
+  'Subir / descer': ['Up / down', 'Subir / bajar'],
+  'Ajustar a camisola': ['Adjust the shirt', 'Ajustar la camiseta'],
+  'Aceitar': ['Accept', 'Aceptar'],
 }
