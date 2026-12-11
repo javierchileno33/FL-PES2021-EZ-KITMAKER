@@ -1,27 +1,27 @@
 /**
  * Names of the edges and areas of each garment, drawn over the 2D view only (never into the texture, the exported PNG
- * or the game). Coordinates are texture pixels; the short sleeves are given where the one-garment view shows them
- * (`s`: −1 the sleeve on the left, +1 on the right), and moved back for the full texture.
+ * or the game). Coordinates are texture pixels; the short sleeves (`s`: −1 the one on the left, +1 on the right) are
+ * moved to where the one-garment view shows them.
  */
 import { t } from '../i18n'
-import type { PartView } from './partview'
+import { SLEEVE_DX, SLEEVE_DY, type PartView } from './partview'
 
 type Kind = 'seam' | 'end' | 'mid' | 'zone'
 interface Mark { part: PartView; kind: Kind; text: string; at: [number, number]; line?: [number, number, number, number]; vert?: boolean; s?: -1 | 1 }
 
 const mark = (part: PartView, kind: Kind, text: string, at: [number, number], line?: Mark['line'], vert?: boolean, s?: -1 | 1): Mark => ({ part, kind, text, at, line, vert, s })
 
-/** One short sleeve of the view: shoulder and cuff lines, the line over the arm, the two underarm ends. */
+/** One short sleeve, in texture pixels: shoulder and cuff lines, the line over the arm, the two underarm ends. */
 function sleeve(s: -1 | 1): Mark[] {
   const x = (v: number): number => (s < 0 ? v : 2048 - v)
   const name = s < 0 ? 'Manga direita do jogador' : 'Manga esquerda do jogador'
   return [
-    mark('shirt', 'zone', name, [x(215), 800], undefined, false, s),
-    mark('shirt', 'seam', 'Ombro (une ao tronco)', [x(335), 1050], [x(362), 660, x(362), 1180], true, s),
-    mark('shirt', 'end', 'Punho', [x(112), 1050], [x(90), 660, x(90), 1180], true, s),
-    mark('shirt', 'mid', 'Cima do braço', [x(215), 922], [x(40), 922, x(350), 922], false, s),
-    mark('shirt', 'seam', 'Axila (atrás)', [x(215), 690], [x(40), 656, x(300), 656], false, s),
-    mark('shirt', 'seam', 'Axila (frente)', [x(215), 1155], [x(40), 1188, x(300), 1188], false, s)
+    mark('shirt', 'zone', name, [x(615), 830], undefined, false, s),
+    mark('shirt', 'seam', 'Ombro (une ao tronco)', [x(735), 1050], [x(762), 690, x(762), 1210], true, s),
+    mark('shirt', 'end', 'Punho', [x(512), 1050], [x(490), 690, x(490), 1210], true, s),
+    mark('shirt', 'mid', 'Cima do braço', [x(615), 952], [x(440), 952, x(750), 952], false, s),
+    mark('shirt', 'seam', 'Axila (atrás)', [x(615), 720], [x(440), 686, x(700), 686], false, s),
+    mark('shirt', 'seam', 'Axila (frente)', [x(615), 1185], [x(440), 1216, x(700), 1216], false, s)
   ]
 }
 
@@ -82,8 +82,8 @@ export function paintEdgeGuide(g: CanvasRenderingContext2D, sc: number, view: Pa
   g.textBaseline = 'middle'
   const px = Math.min(15, Math.max(9, 28 * sc)) / sc
   const marks = MARKS.filter((m) => !view || m.part === view).map((m) => {
-    if (view || !m.s) return m
-    const dx = -m.s * 400, dy = 30 // back to where the sleeve is on the texture
+    if (!view || !m.s) return m
+    const dx = m.s * SLEEVE_DX, dy = SLEEVE_DY // to where the one-garment view shows the sleeve
     return { ...m, at: [m.at[0] + dx, m.at[1] + dy] as Mark['at'], line: m.line && ([m.line[0] + dx, m.line[1] + dy, m.line[2] + dx, m.line[3] + dy] as Mark['line']) }
   })
   for (const m of marks) {

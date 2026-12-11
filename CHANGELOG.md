@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.0.13
+- **PES KitLab, *This part only* on the shirt: the short sleeves sit closer to the torso** (and the edge guide follows them).
+
 ## 0.0.12
 - **PES KitLab exports in English**: the exported PNGs of a garment are `_shirt`, `_shorts` and `_socks`, plus `teams.csv`, `competitions.kcpack`, `screen.psd` and `README.txt`, and the folder and file dialogs follow the app's language.
 

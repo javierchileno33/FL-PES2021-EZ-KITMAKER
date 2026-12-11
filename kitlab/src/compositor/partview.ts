@@ -1,6 +1,6 @@
 /**
  * One garment alone on the 2048 × 2048 sheet, for the 2D view and for editing it in an image program. The shirt's
- * short sleeves move to where the socks are (the texture packs them against the torso); everything else stays put.
+ * short sleeves move a little away from the torso (the texture packs them against it); everything else stays put.
  */
 import { REGIONS, S, rect, type Pt } from './uv'
 
@@ -9,7 +9,8 @@ interface Piece { poly: Pt[]; dx: number; dy: number }
 
 const still = (polys: Pt[][]): Piece[] => polys.map((poly) => ({ poly, dx: 0, dy: 0 }))
 const TORSO_RECT = { x0: 704, x1: 1344, y1: 1866 }
-const SLEEVE_DX = 400, SLEEVE_DY = -30
+/** How far the short sleeves move towards the outside of the sheet in the one-garment view (close to the torso, clear of the long sleeves above). */
+export const SLEEVE_DX = 150, SLEEVE_DY = -10
 
 const PIECES: Record<PartView, Piece[]> = {
   shirt: [
