@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.0.15
+- **A kit deleted in PES KitLab is also removed from the game** for original clubs (4th and later): its definition, colours and loose textures go, so it no longer shows up. Runs with the other registration while this window is open.
+
 ## 0.0.14
 - **PES KitLab, *This part only*: *Export PSD*.** A Photoshop file with the garment on one layer and the edge names on another. Delete or hide the *Edge guide* layer and *Import PNG* now also takes the PSD back (hidden layers and *Edge guide* are left out; the rest is flattened).
 

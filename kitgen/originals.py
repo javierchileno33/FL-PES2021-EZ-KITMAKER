@@ -92,6 +92,57 @@ def add_kind(uc: uniparam.UniColor, tid: int, kind: str, c1, c2) -> bool:
     return True
 
 
+def remove_kind(uc: uniparam.UniColor, tid: int, kind: str) -> bool:
+    """Take one kit out of ``tid``'s UniColor record (the other entries stay byte for byte). False if it was not there."""
+    rec = uc.recs.get(tid)
+    if not rec:
+        return False
+    n, code = rec[4], uniparam.UC_KIND[kind.replace("_realUni", "")]
+    entries = [rec[5 + 8 * i:13 + 8 * i] for i in range(n)]
+    keep = [e for e in entries if e[0] != code]
+    if len(keep) == n:
+        return False
+    uc.recs[tid] = rec[:4] + bytes([len(keep)]) + b"".join(keep) + rec[5 + 8 * n:] + bytes(2) + b"\xff" * 6
+    return True
+
+
+def prune_removed_kits(session, tid: int, team_dir: str) -> list[str]:
+    """Undo ``register_extra_kits`` for kits whose folder was deleted (4th and later: the game has none of its own
+    for most clubs): their definition, colours and loose textures go, so the kit stops showing in the game.
+    A kit is only removed when its loose textures are ours (``u<id>p<n>.ftex`` in the tool's livecpk folder)."""
+    if not is_original(tid) or not team_dir or not os.path.isdir(team_dir):
+        return []
+    try:
+        up = kitreg.load_uniparam(session)
+    except (FileNotFoundError, ValueError):
+        return []
+    entries = up.team_entries(tid)
+    have = set(kitreg.read_sider_slots(team_dir))
+    tex_dir = os.path.join(session.output_livecpk_dir, *kitreg.TEX_DIR_PARTS)
+    gone: dict[str, list[str]] = {}
+    for slot in ("p4", "p5", "p6", "p7", "p8", "p9"):
+        kind = f"{kitreg.SLOT_TO_KIND[slot]}_realUni"
+        main = os.path.join(tex_dir, f"u{tid:05d}{slot}.ftex")
+        if slot in have or kind not in entries or not os.path.isfile(main):
+            continue
+        gone[kind] = [os.path.join(tex_dir, f"u{tid:05d}{slot}{s}.ftex") for s in ("", "_b", "_c", "_l", "_n")]
+    if not gone:
+        return []
+    backups = kitreg._backup_root(session)
+    written: list[str] = []
+    up.set_team(tid, {k: v for k, v in entries.items() if k not in gone})
+    written += kitreg._write_everywhere(session, uniparam.UNIPARAM_PATH, up.build(), backups)
+    uc = kitreg.load_unicolor(session)
+    if uc is not None and any([remove_kind(uc, tid, k) for k in gone]):
+        written += kitreg._write_everywhere(session, uniparam.UNICOLOR_PATH, uc.build(), backups)
+    for kind, files in gone.items():
+        for path in files + [kitreg._out_path(session, uniparam.loose_path(tid, kind))]:
+            if os.path.isfile(path):
+                os.remove(path)
+                written.append(path)
+    return written
+
+
 def register_extra_kits(session, tid: int, team_dir: str) -> list[str]:
     """Define the folder's kits that the game does not know yet, leaving the club's own definitions as
     they are. Returns the files written (empty when there was nothing to add)."""
@@ -165,7 +216,7 @@ def repair(session) -> list[int]:
         if tid not in session.db.teams or not is_original(tid):
             continue
         if path.startswith(lab + os.sep):  # exported by PES KitLab: it has every kit, only the new ones need defining
-            if register_extra_kits(session, tid, folder):
+            if register_extra_kits(session, tid, folder) + prune_removed_kits(session, tid, folder):
                 fixed.append(tid)
             continue
         if not path.startswith(ours + os.sep):
@@ -183,6 +234,6 @@ def repair(session) -> list[int]:
                 if subs:
                     with open(os.path.join(folder, fname), "w", encoding="ascii") as fh:
                         fh.write("\n".join(subs) + "\n")
-        if register_extra_kits(session, tid, folder) or copied:
+        if register_extra_kits(session, tid, folder) or prune_removed_kits(session, tid, folder) or copied:
             fixed.append(tid)
     return fixed
