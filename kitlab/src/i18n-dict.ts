@@ -1,5 +1,11 @@
 /** PT → [EN, ES]. Keys without trailing "…", "▸", "✓", ":" (i18n.ts handles those). */
 export const DICT: Record<string, [string, string]> = {
+  'Só perna esquerda': ["Player's left leg only", 'Solo pierna izquierda'],
+  'Só perna direita': ["Player's right leg only", 'Solo pierna derecha'],
+  'Só meia esquerda': ["Player's left sock only", 'Solo media izquierda'],
+  'Só meia direita': ["Player's right sock only", 'Solo media derecha'],
+  'A perna esquerda do jogador (a da direita de quem o vê de frente)': ["The player's left leg (on the right as you face the player)", 'La pierna izquierda del jugador (a la derecha de quien lo mira de frente)'],
+  'A perna direita do jogador (a da esquerda de quem o vê de frente)': ["The player's right leg (on the left as you face the player)", 'La pierna derecha del jugador (a la izquierda de quien lo mira de frente)'],
   'Importar PNG / PSD': ['Import PNG / PSD', 'Importar PNG / PSD'],
   'Exportar PSD': ['Export PSD', 'Exportar PSD'],
   'Guarda um PSD com a peça numa camada e os nomes dos bordos noutra, para apagar essa antes de importar': ['Saves a PSD with the garment on one layer and the edge names on another, to delete before importing', 'Guarda un PSD con la prenda en una capa y los nombres de los bordes en otra, para borrarla antes de importar'],

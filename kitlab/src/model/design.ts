@@ -86,6 +86,7 @@ export interface OverlayLayer {
   zoom?: number // overall size %, 10 … 800 (multiplies sx / sy)
   shortOnly?: boolean // sleeves zone: only the short sleeves
   sleeveSide?: 'left' | 'right' // sleeves zone: only one sleeve (default both)
+  legSide?: 'left' | 'right' // shorts / socks layers: only on the player's left or right leg (default both)
   onShoulders?: boolean // chest / back zones: also over the raglan shoulders ("Mangas com ombros"), drawn in the chest / back frame
   // base designs (kind 'design', see compositor/designs.ts): design id, colour slots, own parameters, gradient stops
   design?: string

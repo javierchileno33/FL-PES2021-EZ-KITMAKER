@@ -436,6 +436,10 @@ export const LayerEditor = memo(function LayerEditor({ ctx, L, part, setTexPick,
               <Chip on={!!L.flipX} label="Espelhar" onChange={(v) => ch({ flipX: v || undefined })} />
               <Chip on={!!L.mirrorCenter} label="Espelhar (centro)" onChange={(v) => ch({ mirrorCenter: v || undefined })} />
               {part === 'torso' && <Chip on={!!L.mirrorBack} label={L.kind === 'text' || (L.kind === 'image' && L.fit !== 'tile') || !(L.zones ?? ['back']).includes('back') ? 'Espelhar nas costas' : 'Não inverter nas costas'} onChange={(v) => ch({ mirrorBack: v || undefined })} />}
+              {(part === 'shorts' || part === 'socks') && <>
+                <Chip on={L.legSide === 'left'} label={part === 'shorts' ? 'Só perna esquerda' : 'Só meia esquerda'} title="A perna esquerda do jogador (a da direita de quem o vê de frente)" onChange={(v) => ch({ legSide: v ? 'left' : undefined })} />
+                <Chip on={L.legSide === 'right'} label={part === 'shorts' ? 'Só perna direita' : 'Só meia direita'} title="A perna direita do jogador (a da esquerda de quem o vê de frente)" onChange={(v) => ch({ legSide: v ? 'right' : undefined })} />
+              </>}
               {part === 'socks' && <Chip on={!!L.mirrorLegs} label="Espelhar para o outro lado da meia" onChange={(v) => ch({ mirrorLegs: v || undefined })} />}
             </div>
 

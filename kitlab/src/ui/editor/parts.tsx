@@ -160,8 +160,8 @@ export async function patternMask(a: Asset): Promise<{ asset: Asset; mono: boole
   return { asset: { id: uid(), name: a.name + ' (padrão)', dataUrl: await canvasToDataUrl(c) }, mono: true }
 }
 /** PES-style switch. */
-export function Chip({ on, label, onChange }: { on: boolean; label: string; onChange: (v: boolean) => void }): JSX.Element {
-  return <button type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => onChange(!on)}>{label}</button>
+export function Chip({ on, label, title, onChange }: { on: boolean; label: string; title?: string; onChange: (v: boolean) => void }): JSX.Element {
+  return <button type="button" title={title} className={'chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => onChange(!on)}>{label}</button>
 }
 
 export function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange: (v: boolean) => void }): JSX.Element {

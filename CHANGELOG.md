@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.0.16
+- **PES KitLab, Shorts and Socks: put a layer on one leg only.** Every layer of these tabs (images, shapes, text) has two new options, *Left leg only* and *Right leg only* (left = the player's left). The logos of the Logos tab already had their own leg selector.
+
 ## 0.0.15
 - **A kit deleted in PES KitLab is also removed from the game** for original clubs (4th and later): its definition, colours and loose textures go, so it no longer shows up. Runs with the other registration while this window is open.
 

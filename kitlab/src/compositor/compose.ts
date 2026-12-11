@@ -848,7 +848,8 @@ function partDraw(L: OverlayLayer, part: string): (l: G) => void {
     const textLegs = part === 'shorts' && L.kind === 'text'
     const cx0 = FRONT_CENTER.x, p0 = L.flipX ? 2 * cx0 - (L.x ?? 1024) : L.x ?? 1024
     for (const [fi, m] of frames.entries()) {
-      if (textLegs && fi === 1 && !L.mirrorCenter) continue
+      if (L.legSide && (L.legSide === 'left') !== (fi === 0)) continue // frame 0 is the player's left leg (texture x > 1024), 1 the right one
+      if (textLegs && fi === 1 && !L.mirrorCenter && L.legSide !== 'right') continue
       const LL: OverlayLayer = !textLegs ? L : fi === 0 ? { ...L, mirrorCenter: false } : { ...L, flipX: false, mirrorCenter: false, x: 2 * cx0 - p0, rotation: -(L.rotation ?? 0) }
       const mirrored = m[0] * m[3] - m[1] * m[2] < 0
       // "Espelhar para o outro lado da meia": a second copy, mirrored about the front line of the sock
@@ -1344,7 +1345,7 @@ async function layerPassesRaw(out: Pass[], L: OverlayLayer, all: OverlayLayer[],
     }
     const frames = part === 'shorts' || part === 'socks' ? PART_FRAMES[part] : null
     if (!frames) return
-    for (const [fi, m] of frames.entries()) for (const c of L.mirrorLegs && part === 'socks' ? [...copies, ...copies.map((q) => ({ x: 2 * ((SOCK_FRAME[1 - fi].front - m[4]) / m[0]) - q.x, w: -q.w, rot: -q.rot }))] : copies) {
+    for (const [fi, m] of frames.entries()) if (!L.legSide || (L.legSide === 'left') === (fi === 0)) for (const c of L.mirrorLegs && part === 'socks' ? [...copies, ...copies.map((q) => ({ x: 2 * ((SOCK_FRAME[1 - fi].front - m[4]) / m[0]) - q.x, w: -q.w, rot: -q.rot }))] : copies) {
       // frames are not similarities (legs are narrower than tall): map the box axes separately
       const det = m[0] * m[3] - m[1] * m[2]
       const [cx, cy] = apply(m, c.x, y)
