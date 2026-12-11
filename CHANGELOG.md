@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.0
+- **Auto kit maker inside PES KitLab**: open a kit, *General* tab, **Auto…**. It makes the kit from the crest colours (with *Another design*) or paints the shirt and sleeves from a front photo on a plain background (back photo optional). It uses KitLab's texture map, measured on the game's models, so short sleeves and shorts end up where the preview shows them. *Full auto* in EZ KITMAKER still uses the old map: prefer the one in KitLab.
+
 ## 0.1.2
 - **Adding a 4th kit to an original club of the game** no longer takes the place of the 3rd one: the club's own kits are copied from the game into its kit-server folder first.
 - The new kit is also defined for the game (`UniformParameter.bin` / `UniColor.bin`), so it shows up in the kit selection. The club's original definitions are not changed.

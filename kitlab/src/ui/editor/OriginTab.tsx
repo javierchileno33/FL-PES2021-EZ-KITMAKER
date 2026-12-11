@@ -9,6 +9,7 @@ import { ReferencePanel } from '../ReferencePanel'
 import { Section, Row, Select, Pop, MenuList } from '../common'
 import type { TabCtx } from './ctx'
 import { CopyAppModal, CopySameModal, ImportFileModal, NUMBER_KEYS, SaveTemplateModal } from './OriginModals'
+import { AutoModal } from './AutoModal'
 
 type Origin = 'app' | 'game' | 'file'
 const ORIGIN_LABEL: Record<Origin, string> = { app: 'Criado na app', game: 'Kit do jogo', file: 'Importar ficheiro externo…' }
@@ -21,7 +22,7 @@ export const OriginTab = memo(function OriginTab({ ctx, kitPalette, swapColor, c
   const [copyColors, setCopyColors] = useState(false)
   const [comps, setComps] = useState<{ name: string; label: string }[]>([])
   useEffect(() => { window.kc.listCompGroups().then((g) => setComps(g.map((x) => ({ name: x.name, label: x.label })))).catch(() => undefined) }, [])
-  const [modal, setModal] = useState<'file' | 'app' | 'same' | 'save' | null>(null)
+  const [modal, setModal] = useState<'file' | 'app' | 'same' | 'save' | 'auto' | null>(null)
   const { tab, kit, project, assets, up, setProject, notify, addAsset, go } = ctx
   const baseAsset = kit.base.kind === 'image' ? assets[kit.base.imageAssetId ?? ''] : undefined
   const origin: Origin = kit.base.kind === 'template' ? 'app' : kit.base.imageAssetId?.startsWith('game_') || /^kit do jogo|\(jogo\)$/i.test(baseAsset?.name ?? '') ? 'game' : 'file'
@@ -58,6 +59,7 @@ export const OriginTab = memo(function OriginTab({ ctx, kitPalette, swapColor, c
           </Pop>
         </Row>
         <div className="btn-row origin-actions">
+          <button className="btn small primary" title="Cria o kit pelas cores do emblema ou a partir de uma foto da camisola" onClick={() => setModal('auto')}>Automático…</button>
           <button className="btn small" title="Guarda este equipamento como template (Kits → Templates), com a marca que escolheres" onClick={() => setModal('save')}>Guardar como template…</button>
           <button className="btn small danger-fill" onClick={async () => { if (await askConfirm('Começar este kit do zero? (Podes desfazer com Ctrl+Z.)', { ok: 'Começar do zero', danger: true })) up((k) => ({ ...defaultDesign(k.slot), logos: k.logos })) }}>Começar do zero</button>
         </div>
@@ -107,6 +109,7 @@ export const OriginTab = memo(function OriginTab({ ctx, kitPalette, swapColor, c
       <Section fixed group={tab} title="Imagem de referência">
         <ReferencePanel />
       </Section>
+      {modal === 'auto' && <AutoModal ctx={ctx} onClose={() => setModal(null)} />}
       {modal === 'file' && <ImportFileModal ctx={ctx} onClose={() => setModal(null)} />}
       {modal === 'app' && <CopyAppModal ctx={ctx} onClose={() => setModal(null)} />}
       {modal === 'same' && <CopySameModal ctx={ctx} copyFrom={copyFrom} onClose={() => setModal(null)} />}
