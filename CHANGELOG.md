@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.0
+- **PES KitLab: *Save* also sends the team to the game**, no need to import it from the *Kits* screen. If sending fails, the work stays saved and the message says why. The automatic periodic save does not touch the game.
+
 ## 0.3.0
 - **Fit the shirt photo**: *Automatic…* now has width, height, up/down and left/right sliders, and starts a bit narrower (85 %) because a shirt wraps around the body. The result goes straight onto the kit, so the 3D view shows it; *Cancel* restores the old one.
 - **The old *Full auto* window is removed** (it painted sleeves and shorts in the wrong places). The program now opens directly on PES KitLab and its tools.

@@ -1,6 +1,6 @@
 import { askConfirm } from '../dialogs'
 import { useMemo, useState, useRef } from 'react'
-import { useApp, PRESET_TEAM, USER_TPL_TEAM, LAYERSET_TEAM } from '../../state'
+import { useApp, exportProject, PRESET_TEAM, USER_TPL_TEAM, LAYERSET_TEAM } from '../../state'
 import type { TeamProject, KitDesign, OverlayLayer, Asset, LogoPlacement, Fill, Logos } from '../../model/design'
 import { SLOT_LABEL, isRefereeId, uid, contrastOn, slotOrder, solid, fillMain, cleanedAreas, areaCleanRects } from '../../model/design'
 import { rgbaToCanvas, canvasToDataUrl } from '../../compositor/images'
@@ -66,8 +66,18 @@ export function useKitActions({ kit, project, notify, setProject, updateKit, set
       finally { setBusy(false) }
       return
     }
-    try { await saveProject(); notify('ok', 'Alterações guardadas. Exporta para o jogo no ecrã Equipas.') }
-    catch (e) { notify('err', String((e as Error).message ?? e)) }
+    // Save also writes the team into the game; what is saved stays saved when that part fails
+    let saved = false
+    try {
+      await saveProject()
+      saved = true
+      const p = useApp.getState().savedProject ?? project
+      const message = await exportProject(p)
+      await window.kc.saveDraft(p.teamId, JSON.stringify(p), {}, true) // no longer "pending" in the Kits screen
+      await useApp.getState().refreshDrafts()
+      await useApp.getState().refreshTeams()
+      notify('ok', message)
+    } catch (e) { const why = String((e as Error).message ?? e); notify('err', saved ? 'Guardado, mas não foi para o jogo: ' + why : why) }
     finally { setBusy(false) }
   }
   const addSlot = (slot: string): void => {

@@ -2097,4 +2097,5 @@ export const DICT: Record<string, [string, string]> = {
   'Subir / descer': ['Up / down', 'Subir / bajar'],
   'Ajustar a camisola': ['Adjust the shirt', 'Ajustar la camiseta'],
   'Aceitar': ['Accept', 'Aceptar'],
+  'Guarda e manda os kits para o jogo': ['Saves and sends the kits to the game', 'Guarda y envía las equipaciones al juego'],
 }
