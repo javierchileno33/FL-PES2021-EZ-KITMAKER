@@ -91,9 +91,11 @@ const CONTINENTS = ['Europa', 'África', 'América do Norte e Central', 'Améric
 const contRank = (l: string): number => { const i = CONTINENTS.indexOf(l); return i < 0 ? 99 : i }
 
 export function Teams(): JSX.Element {
-  const { teams, openTeam, openDraft, drafts, exportTeams, refreshDrafts, bulkSelection, toggleBulk, setBulk, setView, notify, refreshTeams, progress } = useApp()
-  const draftOf = new Map(drafts.map((d) => [d.teamId, d]))
-  const pendingIds = drafts.filter((d) => !d.exportedAt || d.savedAt > d.exportedAt).map((d) => d.teamId)
+  const { teams, openTeam, openDraft, drafts, exportTeams, refreshDrafts, bulkSelection, toggleBulk, setBulk, setView, notify, refreshTeams, progress, closedDrafts, setDraftClosed } = useApp()
+  const closed = new Map(drafts.filter((d) => closedDrafts[d.teamId] === d.savedAt).map((d) => [d.teamId, d]))
+  const openOnes = drafts.filter((d) => !closed.has(d.teamId))
+  const draftOf = new Map(openOnes.map((d) => [d.teamId, d]))
+  const pendingIds = openOnes.filter((d) => !d.exportedAt || d.savedAt > d.exportedAt).map((d) => d.teamId)
   const isPending = (id: number): boolean => pendingIds.includes(id)
   // changes of the Competitions tab still only in the app; they can go into the game with the teams
   const [compPending, setCompPending] = useState(false)
@@ -191,10 +193,12 @@ export function Teams(): JSX.Element {
                 {draftOf.has(t.id) ? (
                   <>
                     <button className="btn small primary" onClick={async () => { if (await leaveOk()) openDraft(t.id) }}>Continuar edição</button>
+                    <button className="btn small danger-fill" title="Fecha este projeto sem apagar os kits" onClick={() => setDraftClosed(draftOf.get(t.id)!, true)}>Não continuar edição</button>
                     {isPending(t.id) && <button className="btn small" title="Escreve esta equipa no jogo" disabled={!!progress} onClick={() => exportTeams([t.id])}>Importar para o jogo</button>}
                   </>
                 ) : (
                   <>
+                    {closed.has(t.id) && <button className="btn small ghost" title="Volta a mostrar o projeto fechado, tal como ficou" onClick={() => setDraftClosed(closed.get(t.id)!, false)}>Reabrir projeto</button>}
                     {t.managedByUs && <button className="btn small primary" title="Reabre o projeto editável da versão que está no jogo" onClick={async () => {
                       if (!(await leaveOk())) return
                       const snap = (await window.kc.listSnapshots(t.id)).find((x) => x.active && !x.fixed)

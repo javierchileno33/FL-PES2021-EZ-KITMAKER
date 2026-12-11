@@ -2357,4 +2357,8 @@ export const DICT: Record<string, [string, string]> = {
   'Macedónia do Norte': ['North Macedonia', 'Macedonia del Norte'],
   'São Marinho': ['San Marino', 'San Marino'],
   'Team.bin não encontrado no jogo': ['Team.bin not found in the game', 'No se encontró Team.bin en el juego'],
+  'Não continuar edição': ["Don't continue editing", 'No seguir editando'],
+  'Fecha este projeto sem apagar os kits': ['Closes this project without deleting the kits', 'Cierra este proyecto sin borrar las equipaciones'],
+  'Reabrir projeto': ['Reopen project', 'Reabrir proyecto'],
+  'Volta a mostrar o projeto fechado, tal como ficou': ['Shows the closed project again, as you left it', 'Vuelve a mostrar el proyecto cerrado, tal como quedó'],
 }

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.0
+- **PES KitLab, *Kits* screen: red *Don't continue editing* button** next to *Continue editing*. It closes the project without deleting anything; *Reopen project* (in the team list) brings it back, and saving the team again does too.
+
 ## 0.4.1
 - **PES KitLab: the texts still in Portuguese are now in English (and Spanish)**: editor options, tooltips, notices, competition names and error messages.
 

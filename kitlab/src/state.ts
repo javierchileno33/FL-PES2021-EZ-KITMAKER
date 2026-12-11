@@ -23,6 +23,10 @@ interface State {
   project: TeamProject | null
   savedProject: TeamProject | null // last saved version of the open project
   drafts: DraftInfo[]
+  /** projects the user closed ("don't continue editing"): team id -> savedAt at that moment. Nothing is deleted,
+   *  and saving the team again (new savedAt) brings it back by itself. */
+  closedDrafts: Record<number, string>
+  setDraftClosed(d: DraftInfo, closed: boolean): void
   activeSlot: string
   past: TeamProject[]
   future: TeamProject[]
@@ -110,6 +114,14 @@ export const useApp = create<State>((set, get) => ({
   project: null,
   savedProject: null,
   drafts: [],
+  closedDrafts: (() => { try { return JSON.parse(localStorage.getItem('kc.closedDrafts') ?? '{}') as Record<number, string> } catch { return {} } })(),
+  setDraftClosed: (d, closed) => {
+    const all = { ...get().closedDrafts }
+    if (closed) all[d.teamId] = d.savedAt
+    else delete all[d.teamId]
+    try { localStorage.setItem('kc.closedDrafts', JSON.stringify(all)) } catch { /* only for this session then */ }
+    set({ closedDrafts: all })
+  },
   activeSlot: 'p1',
   past: [],
   future: [],

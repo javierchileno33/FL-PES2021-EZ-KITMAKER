@@ -56,11 +56,11 @@ function KitView({ proj, at, slot, deco, link }: { proj: TeamProject; at: string
 }
 
 export function Recent(): JSX.Element {
-  const { drafts, teams, openDraft } = useApp()
+  const { drafts, teams, openDraft, closedDrafts, setDraftClosed } = useApp()
   const recent = useMemo(() => {
     const byId = new Map(teams.map((t) => [t.id, t]))
-    return [...drafts].sort((a, b) => b.savedAt.localeCompare(a.savedAt)).filter((d) => byId.has(d.teamId)).slice(0, MAX).map((d) => ({ d, t: byId.get(d.teamId)! }))
-  }, [drafts, teams])
+    return [...drafts].sort((a, b) => b.savedAt.localeCompare(a.savedAt)).filter((d) => byId.has(d.teamId) && closedDrafts[d.teamId] !== d.savedAt).slice(0, MAX).map((d) => ({ d, t: byId.get(d.teamId)! }))
+  }, [drafts, teams, closedDrafts])
   const [sel, setSel] = useState<number | null>(null)
   const [showNames, setShowNames] = useState(() => { try { return localStorage.getItem('kc.showNames') !== '0' } catch { return true } })
   const [sampleName, setSampleName] = useState(() => { try { return localStorage.getItem('kc.sampleName') ?? 'JOGADOR' } catch { return 'JOGADOR' } })
@@ -114,6 +114,7 @@ export function Recent(): JSX.Element {
                 <div className="team-name"><b>{t.name}</b><span className="muted">#{t.id} · {t.league}</span></div>
                 <div className="grow" />
                 <button className="btn small primary" onClick={(e) => { e.stopPropagation(); edit(t.id) }}>Continuar edição</button>
+                <button className="btn small danger-fill" title="Fecha este projeto sem apagar os kits" onClick={(e) => { e.stopPropagation(); setDraftClosed(d, true) }}>Não continuar edição</button>
                 <button className="btn small ghost" title="Ir para o campeonato desta equipa" aria-label="Ir para o campeonato desta equipa" onClick={(e) => { e.stopPropagation(); goLeague(t) }}>↗</button>
               </div>
               <div className="kits-row">
