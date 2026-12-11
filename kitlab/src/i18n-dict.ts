@@ -2361,4 +2361,10 @@ export const DICT: Record<string, [string, string]> = {
   'Fecha este projeto sem apagar os kits': ['Closes this project without deleting the kits', 'Cierra este proyecto sin borrar las equipaciones'],
   'Reabrir projeto': ['Reopen project', 'Reabrir proyecto'],
   'Volta a mostrar o projeto fechado, tal como ficou': ['Shows the closed project again, as you left it', 'Vuelve a mostrar el proyecto cerrado, tal como quedó'],
+  'Foto dos calções de frente, com fundo liso. A foto de trás é opcional.': ['Photo of the shorts from the front, on a plain background. The back photo is optional.', 'Foto del pantalón de frente, con fondo liso. La foto de atrás es opcional.'],
+  'Foto de uma meia (ou do par), com fundo liso.': ['Photo of one sock (or the pair), on a plain background.', 'Foto de una media (o del par), con fondo liso.'],
+  'Ajustar a foto': ['Adjust the photo', 'Ajustar la foto'],
+  'Não encontrei os calções na foto: usa uma foto de frente com fundo liso': ['I did not find the shorts in the photo: use a front photo on a plain background', 'No encontré el pantalón en la foto: usa una foto de frente con fondo liso'],
+  'Não encontrei os calções na foto de trás': ['I did not find the shorts in the back photo', 'No encontré el pantalón en la foto de atrás'],
+  'Não encontrei a meia na foto: usa uma foto com fundo liso': ['I did not find the sock in the photo: use a photo on a plain background', 'No encontré la media en la foto: usa una foto con fondo liso'],
 }

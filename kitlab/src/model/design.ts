@@ -351,10 +351,14 @@ export interface KitBase {
   recolor?: { from: string; to: string; part?: string }[]
 }
 
+export interface KitPhoto { front: { asset: string }; back?: { asset: string }; fit: { width: number; height: number; dx: number; dy: number } }
+
 export interface KitDesign {
   slot: string
   /** the photos the auto kit maker painted the shirt from, and how it placed them: so it can be adjusted again */
-  photo?: { front: { asset: string }; back?: { asset: string }; fit: { width: number; height: number; dx: number; dy: number } }
+  photo?: KitPhoto
+  photoShorts?: KitPhoto
+  photoSocks?: KitPhoto
   base: KitBase
   colors: KitColors
   torso: PatternSpec

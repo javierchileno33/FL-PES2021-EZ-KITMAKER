@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.0
+- **PES KitLab, *Automatic…*: separate *Shirt*, *Shorts* and *Socks* tabs**, each with its own photo and sliders. Shorts take a front photo (back optional), socks a photo of one sock or the pair. Making the shirt keeps the shorts and socks already made from photos.
+
 ## 0.6.0
 - **PES KitLab, *Automatic…*: the shirt can be adjusted again later.** The photo and the slider positions are saved with the kit, so reopening the window shows them; moving a slider only repaints the shirt and keeps what was edited since. Kits made from a photo before this version need the photo chosen once more.
 

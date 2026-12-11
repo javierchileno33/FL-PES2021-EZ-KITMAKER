@@ -243,3 +243,113 @@ export function renderPhotoKit(p: PhotoParts, fit: Fit = DEFAULT_FIT): PhotoKit 
   })
   return { tex, main: p.main, accent: p.accent, sleeves: p.sleeve.every(Boolean) }
 }
+
+// ---------------------------------------------------------------- shorts and socks
+
+export type Garment = 'shirt' | 'shorts' | 'socks'
+export const FIT_DEFAULTS: Record<Garment, Fit> = { shirt: DEFAULT_FIT, shorts: { width: 100, height: 100, dx: 0, dy: 0 }, socks: { width: 100, height: 100, dx: 0, dy: 0 } }
+
+function cutOrThrow(photo: ImageBitmap, what: string): Cut {
+  const c = cutOut(photo)
+  if (!c) throw new Error(what)
+  return c
+}
+
+/** The photo (over its own plain version, so nothing is left bare) squeezed or moved inside a W×H piece. */
+function fitted(photo: C, plain: C, W: number, H: number, fit: Fit): C {
+  const o = canvas(W, H), g = ctx2d(o)
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(plain, 0, 0, W, H)
+  const w = W * fit.width / 100, h = H * fit.height / 100
+  g.drawImage(photo, (W - w) / 2 + fit.dx, (H - h) / 2 + fit.dy, w, h)
+  return o
+}
+
+/** [front left half, front right half] and the same for the back (as seen in the photo), each 356 × 607. */
+export interface ShortsParts { front: [C, C]; frontPlain: [C, C]; back: [C, C]; backPlain: [C, C] }
+
+function legs(c: Cut): [C, C] {
+  const all = masked(c, () => true)
+  const mid = (c.x0 + c.x1) / 2
+  const base = colours(c).main
+  const half = (x: number): C => fillColumns(crop(all, x, c.y0, mid - c.x0, c.y1 - c.y0, 356, 607), base)
+  return [half(c.x0), half(mid)]
+}
+
+export function prepareShorts(front: ImageBitmap, back?: ImageBitmap): ShortsParts {
+  const f = legs(cutOrThrow(front, 'Não encontrei os calções na foto: usa uma foto de frente com fundo liso'))
+  const frontPlain: [C, C] = [backFromFront(f[0]), backFromFront(f[1])]
+  if (!back) {
+    // behind looks like the front without logos: each half of the photo keeps its outer side, plus the waistband
+    const behind = ([0, 1] as const).map((i) => {
+      const o = canvas(356, 607), g = ctx2d(o)
+      g.drawImage(frontPlain[i], 0, 0)
+      g.drawImage(f[i], 0, 0, 356, 55, 0, 0, 356, 55)
+      return o
+    }) as [C, C]
+    return { front: f, frontPlain, back: behind, backPlain: behind }
+  }
+  const b = legs(cutOrThrow(back, 'Não encontrei os calções na foto de trás'))
+  return { front: f, frontPlain, back: b, backPlain: [backFromFront(b[0]), backFromFront(b[1])] }
+}
+
+/** x runs along the leg (waist 640 → hem 33 on the player's right, mirrored on the left), y around it:
+ *  back centre 1167, outer side 1590, inside front 1946 (compositor/uv.ts SHORTS_FRAME). */
+export function renderShorts(p: ShortsParts, fit: Fit): C {
+  const tex = canvas(2048, 2048), g = ctx2d(tex)
+  g.imageSmoothingQuality = 'high'
+  const put = (piece: C, right: boolean, y0: number, y1: number): void => {
+    // y0 / y1: where the left and the right edge of the photo half land; waist and hem get a little bleed
+    const waist = right ? 668 : 1380, hem = right ? 20 : 2028
+    g.setTransform(0, (y1 - y0) / piece.width, (hem - waist) / piece.height, 0, waist, y0)
+    g.drawImage(piece, 0, 0)
+    g.setTransform(1, 0, 0, 1, 0, 0)
+  }
+  const at = (a: [C, C], b: [C, C], i: 0 | 1): C => fitted(a[i], b[i], 356, 607, fit)
+  put(at(p.front, p.frontPlain, 0), true, 1590, 1962) // seen from the front, the left half is the player's right leg
+  put(at(p.front, p.frontPlain, 1), false, 1962, 1590)
+  put(at(p.back, p.backPlain, 0), false, 1590, 1160) // seen from behind, the left half is the player's left leg
+  put(at(p.back, p.backPlain, 1), true, 1160, 1590)
+  return tex
+}
+
+/** One sock from the photo as a rectangle (180 × 510), and its hoops all the way round. */
+export interface SockParts { sock: C; round: C }
+
+export function prepareSocks(photo: ImageBitmap): SockParts {
+  const c = cutOrThrow(photo, 'Não encontrei a meia na foto: usa uma foto com fundo liso')
+  const w = c.img.width
+  // a pair in the photo: keep the first sock (columns with pixels, up to the first wide gap)
+  let end = c.x1, seen = 0
+  for (let x = c.x0; x < c.x1; x++) {
+    let n = 0
+    for (let y = c.y0; y < c.y1; y++) n += c.fg[y * w + x]
+    if (n) seen++
+    else if (seen > (c.x1 - c.x0) * 0.2) { end = x; break }
+  }
+  const only = masked(c, (x) => x < end)
+  const base = colours(c).main
+  // rows first (the heel sticks out sideways): turn, fill the columns, turn back
+  const cut = crop(only, c.x0, c.y0, end - c.x0, c.y1 - c.y0, 180, 510)
+  const turned = canvas(510, 180), tg = ctx2d(turned)
+  tg.setTransform(0, 1, 1, 0, 0, 0); tg.drawImage(cut, 0, 0)
+  fillColumns(turned, base)
+  const sock = canvas(180, 510), sg = ctx2d(sock)
+  sg.setTransform(0, 1, 1, 0, 0, 0); sg.drawImage(turned, 0, 0)
+  return { sock, round: backFromFront(sock) }
+}
+
+export function renderSocks(p: SockParts, fit: Fit): C {
+  const tex = canvas(2048, 2048), g = ctx2d(tex)
+  g.imageSmoothingQuality = 'high'
+  const w = 180 * fit.width / 100, h = 510 * fit.height / 100
+  // the two islands of the texture, with the x of the front of each leg (compositor/uv.ts SOCK_FRAME)
+  for (const [x0, front, side] of [[0, 264, 1], [1648, 1780, -1]]) {
+    g.drawImage(p.round, x0, 630, 400, 530)
+    g.save()
+    g.beginPath(); g.rect(x0, 630, 400, 530); g.clip()
+    g.drawImage(p.sock, front - w / 2 + side * fit.dx, 640 + fit.dy, w, h)
+    g.restore()
+  }
+  return tex
+}
