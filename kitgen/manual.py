@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QVBoxLayout, QWidget,
 )
 
-from . import VERSION, detect, install, kitlab
+from . import VERSION, detect, install, kitlab, originals
 from .core import kitreg
 from .kits import kit21
 from .ui import SLOT_LABELS, add_kofi, Loader
@@ -180,11 +180,11 @@ class ManualHub(QMainWindow):
             return
         try:
             self.session.kits.refresh_sider_map()
-            fixed = kitreg.repair_all(self.session)
+            fixed = sorted(set(kitreg.repair_all(self.session) + originals.repair(self.session)))
         except Exception as exc:
             self.status.showMessage(f"PES KitLab closed. Could not register new clubs: {exc}")
             return
-        self.status.showMessage(f"PES KitLab closed. Registered {len(fixed)} new club(s) for the kit-server: {', '.join(map(str, fixed))}."
+        self.status.showMessage(f"PES KitLab closed. Fixed {len(fixed)} club(s) for the kit-server: {', '.join(map(str, fixed))}."
                                 if fixed else "PES KitLab closed. Nothing to register.")
 
     # --- other tools ---------------------------------------------------------------------------
@@ -193,11 +193,11 @@ class ManualHub(QMainWindow):
             QMessageBox.information(self, "Fix kits", "Load a game with SiderAddons first.")
             return
         try:
-            fixed = kitreg.repair_all(self.session)
+            fixed = sorted(set(kitreg.repair_all(self.session) + originals.repair(self.session)))
         except Exception as exc:
             QMessageBox.critical(self, "Fix kits", str(exc))
             return
-        QMessageBox.information(self, "Fix kits", f"Registered {len(fixed)} club(s): {', '.join(map(str, fixed))}" if fixed
+        QMessageBox.information(self, "Fix kits", f"Fixed {len(fixed)} club(s): {', '.join(map(str, fixed))}" if fixed
                                 else "Every club with Kitserver kits is already registered.")
 
     def undo_install(self):

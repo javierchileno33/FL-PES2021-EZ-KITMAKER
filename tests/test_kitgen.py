@@ -4,12 +4,14 @@ import json
 import os
 import shutil
 import struct
+import struct
 import tempfile
 import unittest
 
 from PIL import Image
 
 from kitgen import design, detect, install, numbers
+from kitgen import originals
 from kitgen.core import ftex, kitreg, uniparam
 from kitgen.core.kits import KitsManager
 from kitgen.kits import kit21, kitmaker
@@ -201,6 +203,57 @@ class InstallTests(unittest.TestCase):
         res = self._install(tid=101)
         self.assertFalse(res["registered"])
         self.assertFalse(os.path.exists(up_path))
+
+
+class OriginalClubTests(unittest.TestCase):
+    """A club of the game itself: three outfield kits and a GK kit inside the game files."""
+
+    def setUp(self):
+        InstallTests.setUp(self)
+        entries, files = [], dict(self.s.game_files.files)
+        for slot, kind in (("p1", "1st"), ("p2", "2nd"), ("p3", "3rd"), ("g1", "GK1st")):
+            entries.append((f"101_DEF_{kind}_realUni.bin", _realuni(f"u0101{slot}")))
+            for suf in ("", "_back", "_leg", "_name"):
+                files[f"{originals.TEX}/u0101{slot}{suf}.ftex"] = ftex.from_image(Image.new("RGBA", (8, 8), (9, 9, 9, 255)))
+        files[uniparam.UNIPARAM_PATH] = _uniparam(entries)
+        record = struct.pack("<IB", 101, 4)
+        for code in (768, 1, 2, 16):  # the game sets the high byte of some entries
+            record += struct.pack("<H", code) + bytes(6)
+        record += (bytes(2) + bytes([255]) * 6) * 6
+        files[uniparam.UNICOLOR_PATH] = uniparam.UniColor({101: record}).build()
+        self.s.game_files.files = files
+
+    tearDown = InstallTests.tearDown
+    _install = InstallTests._install
+
+    def _read(self, inner):
+        with open(os.path.join(self.s.output_livecpk_dir, *inner.split("/")), "rb") as fh:
+            return fh.read()
+
+    def test_fourth_kit_keeps_the_originals_and_is_registered(self):
+        res = self._install(tid=101, slot="p4")
+        team = res["team_dir"]
+        self.assertEqual(open(os.path.join(team, "order.ini")).read().split(), ["p1", "p2", "p3", "p4"])
+        cfg = kitmaker.parse_config(os.path.join(team, "p3", "config.txt"))
+        self.assertEqual((cfg["KitFile"], cfg["BackNumbersFile"]), ("u0101p3", "u0101p3_back"))
+        up = uniparam.UniformParameter.parse(self._read(uniparam.UNIPARAM_PATH))
+        self.assertEqual(sorted(up.team_entries(101)),
+                         ["1st_realUni", "2nd_realUni", "3rd_realUni", "4th_realUni", "GK1st_realUni"])
+        self.assertEqual(up.team_entries(101)["1st_realUni"], _realuni("u0101p1"))
+        record = uniparam.UniColor.parse(self._read(uniparam.UNICOLOR_PATH)).recs[101]
+        self.assertEqual(len(record), 85)
+        self.assertEqual([record[5 + 8 * i] for i in range(record[4])], [0, 1, 2, 3, 16])
+        install.undo(install.history(self.hist)[0])
+        self.assertFalse(os.path.exists(team))
+        self.assertFalse(os.path.exists(os.path.join(self.s.output_livecpk_dir, *uniparam.UNIPARAM_PATH.split("/"))))
+
+    def test_repair_heals_a_folder_with_only_a_fourth_kit(self):
+        res = self._install(tid=101, slot="p4")
+        team = res["team_dir"]
+        shutil.rmtree(os.path.join(team, "p3"))
+        self.assertEqual(originals.repair(self.s), [101])
+        self.assertTrue(os.path.isfile(os.path.join(team, "p3", "u0101p3.ftex")))
+        self.assertEqual(originals.repair(self.s), [])
 
 
 class DetectTests(unittest.TestCase):

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+- **Adding a 4th kit to an original club of the game** no longer takes the place of the 3rd one: the club's own kits are copied from the game into its kit-server folder first.
+- The new kit is also defined for the game (`UniformParameter.bin` / `UniColor.bin`), so it shows up in the kit selection. The club's original definitions are not changed.
+- Closing PES KitLab (and *Fix kits*) repairs clubs left that way by older versions.
+
 ## 0.1.1
 - **Ko-fi button** in the top-right corner of EZ KITMAKER (on the first screen and in the Full auto and Manual windows; the embedded PES KitLab window is unchanged): opens https://ko-fi.com/javierchileno33 in the browser.
 

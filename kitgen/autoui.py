@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QScrollArea, QSpinBox, QSplitter, QVBoxLayout, QWidget,
 )
 
-from . import VERSION, auto, design, detect, install, kitlab, numbers
+from . import VERSION, auto, design, detect, install, kitlab, numbers, originals
 from .core import kitreg
 from .kits import kitmaker, kitphoto
 from .ui import SLOT_LABELS, add_kofi, ColourButton, Kit3DCanvas, Loader, pil_to_pixmap
@@ -623,6 +623,7 @@ class AutoWindow(QMainWindow):
                     if self.session and self.session.sider_dir:
                         self.session.kits.refresh_sider_map()
                         kitreg.repair_all(self.session)
+                        originals.repair(self.session)
                 except Exception as exc:
                     self.status.showMessage(f"PES KitLab closed. Could not register new clubs: {exc}")
         t.timeout.connect(poll)

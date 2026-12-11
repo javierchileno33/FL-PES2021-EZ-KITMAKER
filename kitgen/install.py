@@ -17,7 +17,7 @@ import unicodedata
 from PIL import Image
 
 from .core import ftex, kitreg, uniparam
-from . import ftexgame
+from . import ftexgame, originals
 from .core.session import HISTORY_DIR, SIBLING_ROOTS, ensure_root_listed
 from .kits import kitmaker
 from .numbers import CONFIG_KEYS
@@ -228,6 +228,9 @@ def install_kit(
                 if os.path.isdir(src) and sub.lower() in SLOTS and sub.lower() != slot and not os.path.exists(dst):
                     shutil.copytree(src, dst)
 
+        # Original clubs keep their kits inside the game files: bring those too, or the new one takes their place.
+        originals.export_game_kits(session, tid, team_dir, slot[0], slot, cfg)
+
         slot_dir = os.path.join(team_dir, slot)
         if os.path.isdir(slot_dir):
             shutil.rmtree(slot_dir)
@@ -273,8 +276,10 @@ def install_kit(
             # Without an entry in UniformParameter.bin kits.lua calls the club "unlicensed" (doc 09).
             written = kitreg.write_club_kits(session, tid, kitreg.read_sider_slots(team_dir))
             ensure_root_listed(session.sider_dir, session.output_livecpk_dir)
+        else:
+            written = originals.register_extra_kits(session, tid, team_dir)  # e.g. a 4th kit
     except Exception:
         tx.rollback()
         raise
     hist = tx.commit({"team_id": tid, "slot": slot})
-    return {"team_dir": team_dir, "history": hist, "registered": bool(register), "files": written}
+    return {"team_dir": team_dir, "history": hist, "registered": bool(register or written), "files": written}
