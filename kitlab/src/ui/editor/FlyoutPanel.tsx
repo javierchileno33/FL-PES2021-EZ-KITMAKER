@@ -96,7 +96,7 @@ export const FlyoutPanel = memo(function FlyoutPanel({ ctx, fly, collars, collar
         id: s.id, label: s.label, load: () => cachedPreview('numset-load:' + s.id, async () => {
           const b = s.back ? await window.kc.decodeImageFile(s.back) : null
           const n = s.name ? await window.kc.decodeImageFile(s.name) : null
-          return numberSetPreview(s.id, b ? rgbaToCanvas(b) : null, n ? rgbaToCanvas(n) : null, findBoxes('back', b), findBoxes('name', n))
+          return numberSetPreview(s.id, b ? rgbaToCanvas(b) : null, n ? rgbaToCanvas(n) : null, findBoxes('back', b, b?.width), findBoxes('name', n, n?.width))
         })
       }))),
       ...(nsCat === KITSERVER ? [] : groups.flatMap((g) => {
@@ -108,7 +108,7 @@ export const FlyoutPanel = memo(function FlyoutPanel({ ctx, fly, collars, collar
           id, label: shown[0].name + (g.length > 1 ? ` +${g.length - 1}` : ''), load: () => cachedPreview('numset-load:' + id, async () => {
             const b = await window.kc.readKitTexture(g[0].id, 'p1', 'back', 0).catch(() => null)
             const n = await window.kc.readKitTexture(g[0].id, 'p1', 'name', 0).catch(() => null)
-            return numberSetPreview(id, b ? rgbaToCanvas(b) : null, n ? rgbaToCanvas(n) : null, findBoxes('back', b), findBoxes('name', n))
+            return numberSetPreview(id, b ? rgbaToCanvas(b) : null, n ? rgbaToCanvas(n) : null, findBoxes('back', b, b?.width), findBoxes('name', n, n?.width))
           })
         }]
       }))

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.0.11
+- **PES KitLab, names with *PC font* come out right.** Letters from O to Z were garbled in the preview, and in the exported name texture, on teams whose original name file is 1024 × 256 (most of the game's). Save the kit again to fix one already sent to the game.
+
 ## 0.0.10
 - **PES KitLab, *Texture* view: *Edge guide* button.** Names each edge and area (shoulder, cuff, underarm, waist, seams, front and back) on top of the picture. It is never part of the texture, the exported PNG or the game. Follows 0.9.0: the numbering is now 0.0.10, 0.0.11 and so on.
 

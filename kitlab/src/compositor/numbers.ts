@@ -45,7 +45,12 @@ function segmentRow(a: Uint8Array, w: number, y0: number, y1: number): Box[] {
   return merged
 }
 
-export function findBoxes(part: NumberPart, img: { width: number; height: number; data: Uint8Array } | null): Box[] {
+/**
+ * The glyph boxes of an atlas, in the pixels of a copy `width` px wide (2048 = what renderNumbers draws). Most of the
+ * game's own atlases are half that size, so their boxes must not be used as they are on a 2048 canvas.
+ */
+export function findBoxes(part: NumberPart, img: { width: number; height: number; data: Uint8Array } | null, width = 2048): Box[] {
+  const scaled = (boxes: Box[], k: number): Box[] => (k === 1 ? boxes : boxes.map((b) => ({ x0: Math.round(b.x0 * k), y0: Math.round(b.y0 * k), x1: Math.round(b.x1 * k), y1: Math.round(b.y1 * k) })))
   const n = GLYPHS[part].length
   if (img) {
     const { width: w, height: h, data } = img
@@ -53,18 +58,18 @@ export function findBoxes(part: NumberPart, img: { width: number; height: number
     for (let i = 0; i < w * h; i++) a[i] = data[i * 4 + 3]
     const rows = part === 'name' ? [[0, h / 2], [h / 2, h]] : [[0, h]]
     const boxes = rows.flatMap(([y0, y1]) => segmentRow(a, w, y0, y1))
-    if (boxes.length === n) return boxes
+    if (boxes.length === n) return scaled(boxes, width / w)
   }
   // fallback grid
   const w = 2048, h = part === 'name' ? 512 : 256
   if (part === 'name') {
-    return GLYPHS.name.map((_, i) => {
+    return scaled(GLYPHS.name.map((_, i) => {
       const r = i < 14 ? 0 : 1, c = i % 14, cw = w / 14
       return { x0: c * cw + 8, y0: r * 256 + 16, x1: (c + 1) * cw - 8, y1: r * 256 + 240 }
-    })
+    }), width / w)
   }
   const cw = w / 10
-  return GLYPHS[part].map((_, i) => ({ x0: i * cw + 10, y0: 10, x1: (i + 1) * cw - 10, y1: h - 10 }))
+  return scaled(GLYPHS[part].map((_, i) => ({ x0: i * cw + 10, y0: 10, x1: (i + 1) * cw - 10, y1: h - 10 })), width / w)
 }
 
 /** Re-colour an existing number texture: main colour → fill, everything else (outline/shadow) → outline. */

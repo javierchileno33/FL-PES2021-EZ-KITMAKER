@@ -91,7 +91,7 @@ async function buildAtlases(teamId: number, slot: string, spec: NumbersSpec, ass
     if (!r) r = { img: renderNumbers(part, findBoxes(part, null), { ...spec, mode: 'font' }), orig: null }
     const img = r.img instanceof OffscreenCanvas ? r.img : rgbaToCanvas(r.img)
     const boxesSrc = r.img instanceof OffscreenCanvas ? r.orig : r.img
-    out[part] = { img, boxes: findBoxes(part === 'chest' ? 'back' : part, boxesSrc), chars: ATLAS_CHARS[part] }
+    out[part] = { img, boxes: findBoxes(part === 'chest' ? 'back' : part, boxesSrc, img.width), chars: ATLAS_CHARS[part] }
   }
   return out
 }
