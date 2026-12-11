@@ -1,5 +1,13 @@
 /** PT → [EN, ES]. Keys without trailing "…", "▸", "✓", ":" (i18n.ts handles those). */
 export const DICT: Record<string, [string, string]> = {
+  // ---- one garment alone
+  'Só esta peça': ['This part only', 'Solo esta pieza'],
+  'Textura completa': ['Full texture', 'Textura completa'],
+  'Exportar PNG': ['Export PNG', 'Exportar PNG'],
+  'Importar PNG': ['Import PNG', 'Importar PNG'],
+  'Guarda um PNG desta vista para editar no Photoshop': ['Saves a PNG of this view to edit in Photoshop', 'Guarda un PNG de esta vista para editarlo en Photoshop'],
+  'Traz de volta o PNG editado, no mesmo formato': ['Brings the edited PNG back, in the same layout', 'Trae de vuelta el PNG editado, en el mismo formato'],
+  'Editado por fora': ['Edited outside', 'Editado por fuera'],
   // ---- navigation / app
   'Equipas': ['Teams', 'Equipos'],
   // ---- world mismatch

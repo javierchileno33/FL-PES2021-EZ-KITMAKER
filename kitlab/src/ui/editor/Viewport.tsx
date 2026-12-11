@@ -16,11 +16,14 @@ import { useRef2, useReferenceInput } from '../reference'
 import { layerBox, handleAt, hitLayer, toFrame, dragTo, boxOutline, lockAngle, type DragStart, type Handle } from '../select2d'
 import { logoItems, numberItems, armbandItems, type TexItem, type Change } from './texTargets'
 import { SNAP_ANGLE } from '../guides'
-import { loadAsset, imgW, imgH } from '../../compositor/images'
+import { loadAsset, imgW, imgH, canvasToDataUrl } from '../../compositor/images'
+import { composeKit } from '../../compositor/compose'
+import { arrangePart, paintMoved, restorePart, viewShift, type PartView } from '../../compositor/partview'
+import { assetFromFile } from '../../state'
 import { Row, Slider, Select, TeamColors, Pop } from '../common'
 import { CAM_LABELS, type Tab } from './consts'
 import { useCleanTool } from './cleanTool'
-import { uid, isRefereeId, type OverlayLayer } from '../../model/design'
+import { uid, isRefereeId, kitAssetIds, type Logos, type OverlayLayer } from '../../model/design'
 
 /** The texture itself as a design frame: no mirroring (boxes of the Logos / Numbers / Armband tabs are in texture px). */
 const FLAT = { kind: 'shape' } as OverlayLayer
@@ -34,6 +37,19 @@ export interface ViewportProps {
   dims: Record<string, { w: number; h: number }>; teamColors: string[]; onPickColor: (hex: string) => void
 }
 
+const PART_NAME: Record<PartView, string> = { shirt: 'camisola', shorts: 'calcoes', socks: 'meias' }
+
+/** The kit's texture as it goes to an image program: no fabric or stitching, which are added again over what comes back. */
+async function plainSheet(kit: KitDesign, assets: Parameters<typeof composeKit>[1]): Promise<OffscreenCanvas> {
+  return composeKit(kit, assets, { size: 2048, skipFabric: true, skipStitch: true })
+}
+
+const pixels = (src: CanvasImageSource): Uint8ClampedArray => {
+  const g = new OffscreenCanvas(2048, 2048).getContext('2d', { willReadFrequently: true })!
+  g.drawImage(src, 0, 0, 2048, 2048)
+  return g.getImageData(0, 0, 2048, 2048).data
+}
+
 /** The preview: the 3D view or the 2D texture (with the select / move tools), the colour strip, the reference picture, light and camera buttons. */
 export function Viewport({ tab, stage, prefs, kit, ab, render, cfg, openLayer, setOpenLayer, sel, setSel, dims, teamColors, onPickColor }: ViewportProps): JSX.Element {
   const { mode, cam, go, spin, setSpin, longSleeves, camMenu, setCamMenu, devCam, setDevCam, setShot3d } = stage
@@ -43,6 +59,10 @@ export function Viewport({ tab, stage, prefs, kit, ab, render, cfg, openLayer, s
   const notify = useApp((s) => s.notify)
   const setProject = useApp((s) => s.setProject)
   const [tool, setTool] = useState<Tool2D>('hand')
+  // on the Shirt, Shorts and Socks tabs the 2D view shows that garment alone, unless the full texture is asked for
+  const [full, setFull] = useState(false)
+  const part: PartView | null = !full && (tab === 'shirt' || tab === 'shorts' || tab === 'socks') ? tab : null
+  const shift = useRef({ dx: 0, dy: 0 })
   // "Remover do kit importado": rectangles drawn on the 2D texture (the Logos tab turns the tool on)
   const cleanOn = useCleanTool((s) => s.active)
   const [draft, setDraft] = useState<[number, number][] | null>(null) // the lasso being drawn
@@ -112,6 +132,54 @@ export function Viewport({ tab, stage, prefs, kit, ab, render, cfg, openLayer, s
   const refImg = useRef2((r) => r.img), refOv = useRef2((r) => r.overlay)
   const reference = useMemo(() => (refImg ? { img: refImg, o: refOv } : null), [refImg, refOv])
   useReferenceInput(useCallback((m: string) => useApp.getState().notify('err', m), []))
+  const sheets = useRef<Partial<Record<PartView, OffscreenCanvas>>>({})
+  const sheet = (v: PartView): OffscreenCanvas => (sheets.current[v] ??= new OffscreenCanvas(2048, 2048)) // reused for every frame
+  const blank = (): OffscreenCanvas => new OffscreenCanvas(2048, 2048)
+  const partTex = useMemo(() => (part && tex && mode === '2d' ? arrangePart(part, tex, sheet(part)) : null), [part, tex, texV, mode])
+  const partIslands = useMemo(() => (part && islands ? arrangePart(part, islands, blank()) : islands), [part, islands])
+  const outline = showMesh ? meshImg : showOutline ? tplOutline : null
+  const partOutline = useMemo(() => (part && outline ? arrangePart(part, outline, blank()) : outline), [part, outline])
+  const exportPart = async (v: PartView): Promise<void> => {
+    try {
+      const c = arrangePart(v, await plainSheet(kit, project!.assets), new OffscreenCanvas(2048, 2048))
+      const b = await c.convertToBlob({ type: 'image/png' })
+      const p = await window.kc.saveFile(`${project!.teamName}_${kit.slot}_${PART_NAME[v]}.png`, new Uint8Array(await b.arrayBuffer()))
+      if (p) notify('ok', 'Textura exportada: ' + p)
+    } catch (e) { notify('err', String((e as Error).message ?? e)) }
+  }
+  const importPart = async (v: PartView): Promise<void> => {
+    try {
+      const [path] = await window.kc.pickFiles([{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'webp', 'dds'] }])
+      if (!path) return
+      const edited = pixels(await loadAsset(await assetFromFile(path, Infinity)) as CanvasImageSource)
+      const back = restorePart(v, edited, pixels(await plainSheet(kit, project!.assets)))
+      const c = new OffscreenCanvas(2048, 2048)
+      c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(back), 2048, 2048), 0, 0)
+      const asset = { id: uid(), name: 'editado ' + PART_NAME[v], dataUrl: await canvasToDataUrl(c) }
+      const layer: OverlayLayer = { id: 'edited-' + v, name: 'Editado por fora', kind: 'image', fit: 'uv', part: v === 'shirt' ? 'torso' : v, assetId: asset.id, visible: true, opacity: 1, color: '#ffffff' }
+      const parts: string[] = v === 'shirt' ? ['torso', 'shirt', 'sleeves'] : [v]
+      const off = <T extends { enabled: boolean }>(l: T): T => ({ ...l, enabled: false })
+      setProject((p) => {
+        const kits = p.kits.map((k) => {
+          if (k.slot !== kit.slot) return k
+          // what is in the picture already (logos, patterns) must not be drawn a second time on top
+          const L = k.logos
+          const logos: Logos = v === 'shirt'
+            ? { ...L, crest: off(L.crest), brand: off(L.brand), sponsor: off(L.sponsor), backSponsor: off(L.backSponsor), sleeveBadge: off(L.sleeveBadge), sponsors: [], backSponsors: [], sleeveBadges: [] }
+            : v === 'shorts' ? { ...L, shortsCrest: off(L.shortsCrest), shortsBrand: off(L.shortsBrand), shortsSponsors: [] }
+              : { ...L, socksBrand: off(L.socksBrand), socksSponsors: [] }
+          const layers = k.layers.filter((l) => l.id !== layer.id).map((l) => (parts.includes(l.part) ? { ...l, visible: false } : l))
+          return { ...k, logos, layers: [...layers, layer], ...(v === 'shirt' && k.cuffs ? { cuffs: { ...k.cuffs, style: 'none' as const } } : {}) }
+        })
+        const used = new Set(kits.flatMap((k) => [...kitAssetIds(k)]))
+        const old = p.kits.find((k) => k.slot === kit.slot)?.layers.find((l) => l.id === layer.id)?.assetId
+        const assets = { ...p.assets, [asset.id]: asset }
+        if (old && !used.has(old)) delete assets[old]
+        return { ...p, kits, assets }
+      })
+      notify('ok', 'Textura importada: ' + (path.split(/[\\/]/).pop() ?? ''))
+    } catch (e) { notify('err', String((e as Error).message ?? e)) }
+  }
   useEffect(() => {
     const h = (e: KeyboardEvent): void => { if (e.key === 'Escape') { setSel(null); useCleanTool.getState().set(false) } }
     window.addEventListener('keydown', h)
@@ -121,8 +189,11 @@ export function Viewport({ tab, stage, prefs, kit, ab, render, cfg, openLayer, s
         <div className="viewport">
           {mode === '3d'
             ? <KitViewer texture={tex} version={texV} sharedTexture={() => sharedTexRef.current} collar={cfg('Collar', 66)} longSleeves={longSleeves} shortsModel={cfg('ShortsModel', 1)} camera={cam} armband={!!ab.show} tucked={tucked} tight={cfg('TightKit', 1) === 1} kappa={cfg('ShortSleevesModel', 1) === 2} shine={kit.shine ?? 0} shineMap={shineMap} relief={reliefMap} autoRotate={spin} snapshot={setShot3d} light={light} lightPreset={view3d.preset} env={view3d.env} background={view3d.bg || null} hideShorts={view3d.hideShorts} hideSocks={view3d.hideSocks} sockKnit={!!kit.socksFabric && showFabric} sockScale={kit.socksFabric?.scale ?? 100} sockStrength={Math.round(((kit.socksFabric?.opacity ?? 0.1) / 0.1) * 100)} sockMix={kit.socksFabric?.mix ?? 50} sockCover={sockCover} />
-            : <TexView reference={reference} tex={tex} version={texV} bg={texBg} showBg={showTexBg} islands={islands} outline={showMesh ? meshImg : showOutline ? tplOutline : null} tool={tool} setTool={pickTool} onPick={onPickColor}
-              onSelect={(e) => {
+            : <TexView reference={reference} tex={(partTex ?? tex) as HTMLCanvasElement | null} version={texV} bg={texBg} showBg={showTexBg} islands={partIslands} outline={partOutline} tool={tool} setTool={pickTool} onPick={onPickColor}
+              onSelect={(raw) => {
+                // the moved sleeves are edited where they really are on the texture
+                if (raw.type === 'down') shift.current = part ? viewShift(part, raw.x, raw.y) : { dx: 0, dy: 0 }
+                const e = { ...raw, x: raw.x - shift.current.dx, y: raw.y - shift.current.dy }
                 const dimOf = (id: string): { w: number; h: number } | undefined => dims[id]
                 if (tool === 'clean') {
                   const cl = (v: number): number => Math.max(0, Math.min(2048, Math.round(v)))
@@ -168,6 +239,7 @@ export function Viewport({ tab, stage, prefs, kit, ab, render, cfg, openLayer, s
                 } else dragRef.current = null
               }}
               overlay={(g, sc) => {
+                const paint = (): void => {
                 if (tool === 'clean') {
                   g.save(); g.lineWidth = 1.5 / sc; g.setLineDash([6 / sc, 4 / sc])
                   const outline = (pts: [number, number][]): void => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); g.stroke() }
@@ -199,7 +271,22 @@ export function Viewport({ tab, stage, prefs, kit, ab, render, cfg, openLayer, s
                 for (const [x, y] of o.pts) { g.fillRect(x - hs / 2, y - hs / 2, hs, hs); g.strokeRect(x - hs / 2, y - hs / 2, hs, hs) }
                 if (turns) { g.beginPath(); g.arc(o.rot[0], o.rot[1], hs * 0.6, 0, Math.PI * 2); g.fill(); g.stroke() }
                 g.restore()
+                }
+                paint()
+                if (part) paintMoved(part, g, paint)
               }} />}
+          {mode === '2d' && (tab === 'shirt' || tab === 'shorts' || tab === 'socks') && (
+            <div className="part-bar">
+              <div className="seg">
+                <button className={full ? '' : 'active'} onClick={() => setFull(false)}>Só esta peça</button>
+                <button className={full ? 'active' : ''} onClick={() => setFull(true)}>Textura completa</button>
+              </div>
+              {part && <>
+                <button className="btn small" title="Guarda um PNG desta vista para editar no Photoshop" onClick={() => void exportPart(part)}>Exportar PNG</button>
+                <button className="btn small" title="Traz de volta o PNG editado, no mesmo formato" onClick={() => void importPart(part)}>Importar PNG</button>
+              </>}
+            </div>
+          )}
           {cleanOn && mode === '2d' && (
             <div className="clean-banner">
               <span>Faça a sua seleção onde quer remover, à mão livre à volta do que quer tirar. Pode fazer quantas seleções quiser: cada seleção é uma parte removida.</span>

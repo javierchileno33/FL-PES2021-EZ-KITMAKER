@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.0
+- **PES KitLab, *Texture* view on the *Shirt*, *Shorts* and *Socks* tabs shows only that garment.** On *Shirt* the short sleeves are placed where the socks are. *Export PNG* saves that view, you edit it in Photoshop and *Import PNG* brings it back in the same layout. *Full texture* shows everything as before.
+
 ## 0.8.1
 - **PES KitLab shows the goalkeeper kits again** on clubs whose kit-server folder only had player kits (for example after adding a 4th kit). Goalkeeper kits start from the game's own image, also in projects already saved.
 

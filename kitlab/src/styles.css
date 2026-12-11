@@ -968,3 +968,4 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .origin-team-list { display: flex; flex-direction: column; gap: 2px; max-height: 46vh; overflow-y: auto; overflow-x: hidden; }
 .origin-team-list .copy-kit-row { justify-content: flex-start; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
 .origin-team-list .copy-kit-row.active { background: var(--bg3); }
+.viewport > .part-bar { position: absolute; inset: auto auto 10px 50%; width: max-content; height: auto; transform: translateX(-50%); z-index: 5; display: flex; gap: 8px; align-items: center; white-space: nowrap; background: var(--panel, #1c1f27); border-radius: 8px; padding: 5px 8px; }
