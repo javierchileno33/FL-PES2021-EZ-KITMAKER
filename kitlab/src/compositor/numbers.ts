@@ -137,6 +137,54 @@ export function renderNumbers(part: NumberPart, boxes: Box[], spec: NumbersSpec)
 }
 
 /**
+ * "Import" look: a font drawn into the glyph boxes keeping its own proportions. All glyphs share one scale (set by the
+ * height of a flat 0 / H against the boxes) and one baseline per row; each glyph is centred in its box and only squeezed
+ * sideways when it is wider than the box. (renderNumbers instead stretches every glyph to fill its box.)
+ */
+export function renderNumbersKeepShape(part: NumberPart, boxes: Box[], spec: NumbersSpec): OffscreenCanvas {
+  const w = 2048, h = part === 'name' ? 512 : 256
+  const c = canvas(w, h), g = ctx2d(c)
+  const chars = GLYPHS[part]
+  const tg = measureCtx()
+  tg.font = `400px "${spec.font}", "Arial Black", sans-serif`
+  tg.textBaseline = 'alphabetic'
+  const rm = tg.measureText(part === 'name' ? 'H' : '0')
+  const refH = Math.max(1, rm.actualBoundingBoxAscent + rm.actualBoundingBoxDescent)
+  const median = (a: number[]): number => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0 }
+  const flat = (i: number): boolean => chars[i] !== undefined && chars[i] !== 'Q' && chars[i] !== 'J' && chars[i] !== '.'
+  const rowOf = (i: number): number => (part === 'name' && i >= 14 ? 1 : 0)
+  const idx = boxes.map((_, i) => i).filter(flat)
+  const s = median(idx.map((i) => boxes[i].y1 - boxes[i].y0)) / refH
+  const baseline = [0, 1].map((r) => median(idx.filter((i) => rowOf(i) === r).map((i) => boxes[i].y1)))
+  boxes.forEach((b, i) => {
+    const ch = chars[i]
+    if (!ch) return
+    const bw = b.x1 - b.x0
+    tg.font = `400px "${spec.font}", "Arial Black", sans-serif`
+    const m = tg.measureText(ch)
+    const gw = Math.max(1, Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight))
+    const gh = Math.max(1, Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent))
+    const pad = spec.outlineWidth * 4
+    const glyph = canvas(gw + pad * 2, gh + pad * 2), gg = ctx2d(glyph)
+    gg.font = tg.font
+    gg.textBaseline = 'alphabetic'
+    const ox = pad + m.actualBoundingBoxLeft, oy = pad + m.actualBoundingBoxAscent
+    if (spec.outlineWidth > 0) {
+      gg.lineJoin = 'round'
+      gg.strokeStyle = spec.outline
+      gg.lineWidth = spec.outlineWidth * 8
+      gg.strokeText(ch, ox, oy)
+    }
+    gg.fillStyle = spec.fill
+    gg.fillText(ch, ox, oy)
+    const k = Math.min(1, bw / Math.max(1, gw * s))   // squeeze only when wider than the box
+    const cx = (b.x0 + b.x1) / 2
+    g.drawImage(glyph, cx - (pad + gw / 2) * s * k, baseline[rowOf(i)] - oy * s, glyph.width * s * k, glyph.height * s)
+  })
+  return c
+}
+
+/**
  * Outline any glyph atlas: a dilated silhouette in `color` behind the glyphs (radius in px of the 2048 atlas).
  * The silhouette is blurred once and thresholded (one pass over the pixels) instead of being stamped hundreds of times
  * round a circle, which took seconds on a 2048 atlas and froze the 3D view while numbers / letters loaded.
@@ -167,6 +215,24 @@ export const SYSTEM_FONTS = [
   'Georgia', 'Rockwell', 'Rockwell Extra Bold', 'Copperplate Gothic Bold', 'Agency FB', 'Haettenschweiler', 'Verdana', 'Tahoma',
   'Consolas', 'Courier New', 'Times New Roman', 'Stencil', 'Showcard Gothic'
 ]
+
+const userFontDone = new Map<string, Promise<void>>()
+/** Make an imported font (stored in the project as a data URL) available to the canvas; safe to call every render. */
+export function ensureUserFont(family: string, dataUrl: string): Promise<void> {
+  const key = family + ':' + dataUrl.length
+  let p = userFontDone.get(key)
+  if (!p) {
+    p = (async () => {
+      const bytes = new Uint8Array(await (await fetch(dataUrl)).arrayBuffer())
+      const ff = new FontFace(family, bytes.buffer as ArrayBuffer)
+      await ff.load()
+      document.fonts.add(ff)
+    })()
+    p.catch(() => userFontDone.delete(key))
+    userFontDone.set(key, p)
+  }
+  return p
+}
 
 /** Register a TTF/OTF chosen by the user. Returns the family name. */
 export async function registerFont(name: string, bytes: Uint8Array): Promise<string> {

@@ -181,7 +181,7 @@ export function checkKitlab(r: KitlabRaw): ParsedKitlab {
   }
   const missingAssets = new Set(kits.flatMap((k) => [...kitAssetIds(k)]).filter((id) => !assets[id])).size
   const have = new Set(SYSTEM_FONTS.map((f) => f.toLowerCase()))
-  const fonts = kits.flatMap((kit) => [kit.numbers?.font, kit.numbers?.chest?.font, kit.numbers?.leg?.font, kit.armband?.font, ...kit.layers.map((l) => l.font)])
+  const fonts = kits.flatMap((kit) => [kit.numbers?.fontAsset ? undefined : kit.numbers?.font, kit.numbers?.chest?.font, kit.numbers?.leg?.font, kit.armband?.font, ...kit.layers.map((l) => l.font)])
   const missingFonts = [...new Set(fonts.filter((f): f is string => typeof f === 'string' && f.length > 0 && !have.has(f.toLowerCase())))]
   const has = (id: string | undefined): string | undefined => (id && assets[id] ? id : undefined)
   return {

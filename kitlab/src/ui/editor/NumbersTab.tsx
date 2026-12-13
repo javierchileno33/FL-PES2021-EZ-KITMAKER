@@ -1,8 +1,8 @@
 import { memo } from 'react'
 import type { KitDesign, Asset } from '../../model/design'
 import { uid, NUMBER_DEFAULTS } from '../../model/design'
-import { rgbaToCanvas, canvasToDataUrl } from '../../compositor/images'
-import { registerFont } from '../../compositor/numbers'
+import { rgbaToCanvas, canvasToDataUrl, dataUrlFromBytes } from '../../compositor/images'
+import { registerFont, ensureUserFont } from '../../compositor/numbers'
 import { nameBelow, nameYFor } from '../../compositor/decorate'
 import { addUserFont } from '../../fonts'
 import { ContrastPanel } from '../ContrastPanel'
@@ -77,7 +77,7 @@ export const NumbersTab = memo(function NumbersTab({ ctx, importAtlas, sampleNam
       <div className="sub-title">Impressão</div>
 
         <Row label="Letras e números">
-          <Select value={kit.numbers.mode} options={[['game', 'Manter os do jogo'], ['recolor', 'Recolorir os do jogo'], ['font', 'Fonte do PC'], ['file', 'Ficheiros (FTEX) / do jogo']]} onChange={(m) => up((k) => ({ ...k, numbers: { ...k.numbers, mode: m } }))} />
+          <Select value={kit.numbers.mode} options={[['game', 'Manter os do jogo'], ['recolor', 'Recolorir os do jogo'], ['font', 'Fonte do PC'], ['import', 'Importar (fonte sem instalar)'], ['file', 'Ficheiros (FTEX) / do jogo']]} onChange={(m) => up((k) => ({ ...k, numbers: { ...k.numbers, mode: m } }))} />
         </Row>
         {kit.numbers.mode === 'file' && (
           <div className="btn-row">
@@ -101,6 +101,29 @@ export const NumbersTab = memo(function NumbersTab({ ctx, importAtlas, sampleNam
             </Pop>
           </div>
         )}
+        {kit.numbers.mode === 'import' && (
+          <>
+            <div className="btn-row">
+              <button className="btn small" onClick={async () => {
+                const f = await window.kc.pickFiles([{ name: 'Fontes', extensions: ['ttf', 'otf', 'woff', 'woff2'] }])
+                if (!f[0]) return
+                const file = f[0].split(/[\\/]/).pop()!
+                const name = file.replace(/\.\w+$/, '')
+                const bytes = await window.kc.readFile(f[0])
+                const ext = (file.split('.').pop() ?? 'ttf').toLowerCase()
+                const mime = ext === 'otf' ? 'font/otf' : ext === 'woff' ? 'font/woff' : ext === 'woff2' ? 'font/woff2' : 'font/ttf'
+                const a: Asset = { id: uid(), name: file, dataUrl: await dataUrlFromBytes(bytes, mime) }
+                try { await ensureUserFont(name, a.dataUrl) } catch { return notify('err', 'Não consegui ler a fonte') }
+                addAsset(a)
+                up((k) => ({ ...k, numbers: { ...k.numbers, font: name, fontAsset: a.id } }))
+              }}>{kit.numbers.fontAsset ? 'Fonte ✓ ' + kit.numbers.font : 'Importar fonte (TTF/OTF)…'}</button>
+            </div>
+            <Row label="Ou escolhe uma fonte instalada (escreve para filtrar):">
+              <FontSelect value={kit.numbers.font} onChange={(font) => up((k) => ({ ...k, numbers: { ...k.numbers, font, fontAsset: undefined } }))} />
+            </Row>
+            <div className="muted small">A fonte importada vai dentro do projeto e do ficheiro .kitlab, e as letras e números já vão desenhados no kit exportado.</div>
+          </>
+        )}
         {kit.numbers.mode === 'font' && (
           <Row label="Fonte">
             <FontSelect value={kit.numbers.font} onChange={(font) => up((k) => ({ ...k, numbers: { ...k.numbers, font } }))} />
@@ -117,7 +140,7 @@ export const NumbersTab = memo(function NumbersTab({ ctx, importAtlas, sampleNam
         {kit.numbers.mode === 'file' && (
           <label className="check"><input type="checkbox" checked={!!kit.numbers.fileRecolor} onChange={(e) => up((k) => ({ ...k, numbers: { ...k.numbers, fileRecolor: e.target.checked } }))} /> Recolorir os números e letras escolhidos</label>
         )}
-        {(kit.numbers.mode === 'font' || kit.numbers.mode === 'recolor' || (kit.numbers.mode === 'file' && kit.numbers.fileRecolor)) && (
+        {(kit.numbers.mode === 'font' || kit.numbers.mode === 'import' || kit.numbers.mode === 'recolor' || (kit.numbers.mode === 'file' && kit.numbers.fileRecolor)) && (
           <Row label="Cor"><ColorInput value={kit.numbers.fill} onChange={(fill) => up((k) => ({ ...k, numbers: { ...k.numbers, fill } }))} /></Row>
         )}
         <Row label="Contorno"><ColorInput value={kit.numbers.outline} onChange={(outline) => up((k) => ({ ...k, numbers: { ...k.numbers, outline } }))} /></Row>

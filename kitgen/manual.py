@@ -83,8 +83,6 @@ class ManualHub(QMainWindow):
         for lbl, tip, fn in (
             ("Fix kits of new clubs", "Registers in UniformParameter.bin every club with Kitserver kits but no entry (PES KitLab does not; "
                                       "without it kits.lua says 'the team is unlicensed').", self.fix_new_clubs),
-            ("Font injector (numbers and name)...", "Draw the number and name font textures of the selected club/slot from any installed font "
-                                                    "(type its name to filter) or a .ttf/.otf file.", self.font_injector),
             ("Undo an install...", "", self.undo_install),
             ("Export UV test kit PNG...", "A labelled kit to check which part lands where in game.", self.uv_test),
             ("Open kits folder", "", self.open_kits_folder),
@@ -223,14 +221,6 @@ class ManualHub(QMainWindow):
             return
         QMessageBox.information(self, "Fix kits", f"Fixed {len(fixed)} club(s): {', '.join(map(str, fixed))}" if fixed
                                 else "Every club with Kitserver kits is already registered.")
-
-    def font_injector(self):
-        tid, name = self.team()
-        if tid is None or not self.session or not self.session.sider_dir:
-            QMessageBox.information(self, "Font injector", "Load a game with SiderAddons and pick a team and kit slot first.")
-            return
-        from .fontinject_ui import FontInjectorDialog
-        FontInjectorDialog(self.session, tid, name, self.slot_cb.currentData(), self).exec()
 
     def undo_install(self):
         items = install.history()

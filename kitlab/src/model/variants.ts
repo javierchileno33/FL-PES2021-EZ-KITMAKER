@@ -69,6 +69,6 @@ export function variantKit(kit: KitDesign, v: Variant): KitDesign {
   if (c3.toLowerCase() !== c2.toLowerCase() && c3.toLowerCase() !== c1.toLowerCase()) map[c3.toLowerCase()] = v.cols[2]
   const k = recolorKit(kit, map)
   const n = k.numbers
-  const recolorable = n.mode === 'font' || n.mode === 'recolor' || (n.mode === 'file' && n.fileRecolor)
+  const recolorable = n.mode === 'font' || n.mode === 'import' || n.mode === 'recolor' || (n.mode === 'file' && n.fileRecolor)
   return recolorable ? { ...k, numbers: { ...n, fill: contrastOn(k.colors.shirt) } } : k
 }

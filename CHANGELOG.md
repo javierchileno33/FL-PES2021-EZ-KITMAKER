@@ -1,7 +1,8 @@
 # Changelog
 
 ## 0.0.18
-- **Font injector** (Manual screen, "Font injector (numbers and name)..."): draws the number and name font textures (`_back`, `_leg`, `_chest`, `_name`) of the selected club and kit slot from any font. The font box is editable: type part of a name to filter the installed fonts, or browse a .ttf/.otf file. Choose fill colour, outline colour and thickness, which textures to write, and see a live preview with your own name and number. Glyphs are laid out on the same grid the game's own fonts use (measured on two clubs with different typefaces): digits 0-9, letters A-Z and ".". It only rewrites the font files and their `config.txt` keys of that slot, and can be undone with *Undo an install*. Needs a club that already has a Kitserver kit in that slot. *Export PNGs* saves the two atlases for editing elsewhere. Not yet tested in game.
+- **PES KitLab, Numbers tab, Printing > Letters and numbers: new option "Import (font, no install needed)".** Import a TTF/OTF/WOFF file and the letters and numbers are drawn with it; the font does not have to be installed on the PC. The font file is stored inside the project and in the exported `.kitlab`, so it travels with the team (and opening that file elsewhere no longer reports the font as missing); the exported kit already carries the drawn textures. Glyphs keep their own proportions (one scale and one baseline for all, squeezed sideways only when wider than the game's glyph box) instead of being stretched to fill each box.
+- The font list of the Numbers tab (and the other font selectors) is now a searchable list: type to filter.
 
 ## 0.0.17
 - **PES KitLab, Texture view: export and import GIMP files (.xcf).** *Export XCF* saves the same two layers as the PSD (garment + "Edge guide"); *Import PNG / PSD / XCF* reads it back. Reading an .xcf is done by GIMP 3 itself (it must be installed; it takes a few seconds): the guide layer and hidden layers are left out.

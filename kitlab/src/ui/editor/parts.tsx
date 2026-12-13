@@ -117,8 +117,7 @@ export function LogoBlock({ title, lp, assets, onChange, onAsset, folderHint, on
 
 /** Every font installed on the PC (the list updates by itself when one is installed). */
 export function FontSelect({ value, onChange }: { value: string; onChange: (f: string) => void }): JSX.Element {
-  const fonts = useFontList()
-  return <Select value={value} options={(fonts.includes(value) ? fonts : [value, ...fonts]).map((f) => [f, f] as [string, string])} onChange={onChange} />
+  return <FontPicker value={value} onChange={onChange} />
 }
 /** Font list with each name written in its own font. */
 export function FontPicker({ value, onChange }: { value: string; onChange: (f: string) => void }): JSX.Element {

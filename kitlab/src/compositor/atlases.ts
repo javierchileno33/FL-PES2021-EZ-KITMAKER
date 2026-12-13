@@ -1,6 +1,6 @@
 /** Glyph atlases (numbers / name) a kit will use in the game – for the 3D preview and for export. */
 import type { NumbersSpec, Asset } from '../model/design'
-import { findBoxes, recolorNumbers, renderNumbers, outlineAtlas, type NumberPart } from './numbers'
+import { ensureUserFont, findBoxes, recolorNumbers, renderNumbers, renderNumbersKeepShape, outlineAtlas, type NumberPart } from './numbers'
 import { rgbaToCanvas, loadAsset, canvas, ctx2d } from './images'
 import type { GlyphAtlas } from './decorate'
 import type { RgbaImage } from '@shared/types'
@@ -44,7 +44,9 @@ export async function atlasImage(teamId: number, slot: string, part: NumberPart,
   const eff = own && own.mode !== 'same'
     ? { ...spec, mode: own.mode as NumbersSpec['mode'], fill: own.fill, outline: own.outline, outlineWidth: own.outlineWidth, font: own.font, backAsset: own.asset, legAsset: own.asset, fileRecolor: own.recolor }
     : spec
-  const withOutline = (c: OffscreenCanvas): OffscreenCanvas => (eff.mode !== 'font' && eff.outlineWidth > 0 ? outlineAtlas(c, eff.outline, eff.outlineWidth) : c)
+  const fa = eff.mode === 'import' && spec.fontAsset ? assets[spec.fontAsset] : undefined
+  if (fa) await ensureUserFont(eff.font, fa.dataUrl)
+  const withOutline = (c: OffscreenCanvas): OffscreenCanvas => (eff.mode !== 'font' && eff.mode !== 'import' && eff.outlineWidth > 0 ? outlineAtlas(c, eff.outline, eff.outlineWidth) : c)
   if (own && own.mode === 'recolor' && part !== 'name') {
     // chest / shorts "Recolorir": the same numbers as the back (the back's own file when one was loaded, else the
     // game's), only with these colours — no need to load the file again
@@ -64,13 +66,14 @@ export async function atlasImage(teamId: number, slot: string, part: NumberPart,
   }
   if (eff.mode === 'game') return orig ? { img: eff.outlineWidth > 0 && part !== 'chest' ? withOutline(rgbaToCanvas(orig)) : orig, orig } : null
   if (eff.mode === 'recolor') return orig ? { img: withOutline(recolorNumbers(orig, eff)), orig } : null
-  return { img: renderNumbers(part === 'chest' ? 'back' : part, findBoxes(origPart, orig), eff), orig }
+  const draw = eff.mode === 'import' ? renderNumbersKeepShape : renderNumbers
+  return { img: draw(part === 'chest' ? 'back' : part, findBoxes(origPart, orig), eff), orig }
 }
 
 /** Same team / kit / numbers spec → same atlases (switching tabs or kits does not rebuild them). */
 const atlasCache = new Map<string, Promise<Record<NumberPart, GlyphAtlas | undefined>>>()
 export function loadAtlases(teamId: number, slot: string, spec: NumbersSpec, assets: Record<string, Asset> = {}): Promise<Record<NumberPart, GlyphAtlas | undefined>> {
-  const ids = [spec.backAsset, spec.legAsset, spec.nameAsset, spec.chest?.asset, spec.leg?.asset].map((id) => (id && assets[id] ? id + ':' + assets[id].dataUrl.length : ''))
+  const ids = [spec.backAsset, spec.legAsset, spec.nameAsset, spec.fontAsset, spec.chest?.asset, spec.leg?.asset].map((id) => (id && assets[id] ? id + ':' + assets[id].dataUrl.length : ''))
   const key = JSON.stringify([teamId, slot, spec, ids])
   let p = atlasCache.get(key)
   if (!p) {

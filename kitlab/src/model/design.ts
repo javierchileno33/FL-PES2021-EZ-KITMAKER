@@ -326,13 +326,14 @@ export interface ArmbandSpec { all?: boolean /* same in every kit of the team */
   image?: string; imageMode?: 'stretch' | 'free' | 'uv'; imageSize?: number /* % */; imageDx?: number; imageDy?: number }
 
 /** Own look for the chest or shorts number (otherwise they use the back numbers). */
-export interface PartNumSpec { mode: 'same' | 'recolor' | 'font' | 'file'; fill: string; outline: string; outlineWidth: number; font: string; asset?: string; recolor?: boolean }
+export interface PartNumSpec { mode: 'same' | 'recolor' | 'font' | 'import' | 'file'; fill: string; outline: string; outlineWidth: number; font: string; asset?: string; recolor?: boolean }
 
 export interface NumbersSpec {
   chest?: PartNumSpec
   leg?: PartNumSpec
-  mode: 'game' | 'recolor' | 'font' | 'file'
+  mode: 'game' | 'recolor' | 'font' | 'import' | 'file' // 'import': a PC font file or a typed-in installed font, drawn keeping the glyph proportions
   backAsset?: string; legAsset?: string; nameAsset?: string // imported FTEX/PNG atlases (mode 'file')
+  fontAsset?: string // mode 'import': the font file (TTF/OTF/WOFF) travels inside the project / .kitlab, so it need not be installed
   fileRecolor?: boolean // mode 'file': repaint the chosen set with `fill` (game / other teams' numbers recoloured)
   font: string
   fill: string
@@ -778,7 +779,7 @@ export function copyNumbers(to: NumbersSpec, from: NumbersSpec, withColors: bool
 }
 
 // ---------------------------------------------------------------- assets used by a kit (templates, .kitlab files)
-const ASSET_KEYS = ['assetId', 'imageAssetId', 'backAsset', 'legAsset', 'nameAsset', 'asset']
+const ASSET_KEYS = ['assetId', 'imageAssetId', 'backAsset', 'legAsset', 'nameAsset', 'fontAsset', 'asset']
 /** The newest kit format (`KitDesign.v`); a file with a higher number was made by a newer app. */
 export const KIT_VERSION = KIT_STEPS.length + 3 // the last migration step
 
