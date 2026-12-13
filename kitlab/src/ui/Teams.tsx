@@ -207,8 +207,10 @@ export function Teams(): JSX.Element {
                       { const pj = JSON.parse(j); useApp.getState().loadProject(pj, pj) }
                       setView('editor')
                     }}>Editar versão do jogo</button>}
-                    <button className={'btn small' + (t.managedByUs ? '' : ' primary')} onClick={() => open(t, false)}>Criar kits</button>
-                    <button className="btn small" disabled={!t.slots.length} onClick={() => open(t, true)}>Editar kit do jogo</button>
+                    {/* EZ KITMAKER: a team with kits in the game opens its real kit (sponsors, logos, design) by default;
+                        "Criar kits" makes a new plain set in its colours and, once saved, replaces the real one in the game */}
+                    <button className={'btn small' + (!t.managedByUs && t.slots.length ? ' primary' : '')} disabled={!t.slots.length} onClick={() => open(t, true)}>Editar kit do jogo</button>
+                    <button className={'btn small' + (t.managedByUs || t.slots.length ? '' : ' primary')} title="Kits novos e lisos nas cores da equipa (ao guardar, substituem os do jogo)" onClick={() => open(t, false)}>Criar kits</button>
                   </>
                 )}
                 <div className="grow" />

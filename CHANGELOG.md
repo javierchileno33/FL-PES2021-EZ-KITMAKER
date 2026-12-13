@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.0.21
+- **PES KitLab opens a team's real kit by default.** In the Kits list the main (green) button of a club that has kits in the game is now *Edit game kit*: it loads the real texture (sponsors, maker logos, design). *Create kits* (now second) makes a new plain set in the team colours and, when saved, replaces the real kits in the game; that is what happened with Anderlecht in PES 2021 (only base colour + crest). The PES 2021 kit textures themselves are read fine (BC7, alpha = shading).
+
 ## 0.0.20
 - **PES KitLab opens the game selected here.** KitLab keeps its own game folder in `KitCreatorData\\settings.json` and reopened whatever it had last (Football Life), ignoring a PES 2021 selected in the Manual window. Opening KitLab now writes the selected game's folder into that file first (other settings are kept).
 

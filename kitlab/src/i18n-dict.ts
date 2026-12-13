@@ -110,6 +110,7 @@ export const DICT: Record<string, [string, string]> = {
   'Sem kits': ['No kits', 'Sin equipaciones'],
   'Sem kits no jogo': ['No kits in the game', 'Sin equipaciones en el juego'],
   'Criar kits': ['Create kits', 'Crear equipaciones'],
+  'Kits novos e lisos nas cores da equipa (ao guardar, substituem os do jogo)': ['New plain kits in the team colours (when saved, they replace the game ones)', 'Equipaciones nuevas y lisas en los colores del equipo (al guardar, reemplazan las del juego)'],
   'Editar kit do jogo': ['Edit game kit', 'Editar equipación del juego'],
   'Editar versão do jogo': ['Edit game version', 'Editar versión del juego'],
   'Continuar edição': ['Continue editing', 'Continuar edición'],
