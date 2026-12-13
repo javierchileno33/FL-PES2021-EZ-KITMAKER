@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.0.19
+- **PES 2021 support: kits go to the folder its Kitserver reads.** Football Life's `kits.lua` reads `content\\kits`; a plain PES 2021 with juce's Kitserver module (`kserv.lua`) reads `content\\kit-server` (same map.txt + `<team>\\<kit>\\config.txt` layout). The installer now picks `content\\kit-server` when that folder or `modules\\kserv.lua` exists and `content\\kits` does not; everything else is unchanged. Not verified in the game yet.
+
 ## 0.0.18
 - **PES KitLab, Numbers tab, Printing > Letters and numbers: new option "Import (font, no install needed)".** Import a TTF/OTF/WOFF file and the letters and numbers are drawn with it; the font does not have to be installed on the PC. The font file is stored inside the project and in the exported `.kitlab`, so it travels with the team (and opening that file elsewhere no longer reports the font as missing); the exported kit already carries the drawn textures. Glyphs keep their own proportions (one scale and one baseline for all, squeezed sideways only when wider than the game's glyph box) instead of being stretched to fill each box.
 - The font list of the Numbers tab (and the other font selectors) is now a searchable list: type to filter.

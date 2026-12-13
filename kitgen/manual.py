@@ -254,7 +254,7 @@ class ManualHub(QMainWindow):
     def open_kits_folder(self):
         if not self.session or not self.session.sider_dir:
             return
-        d = os.path.join(self.session.sider_dir, "content", "kits")
+        d = os.path.join(self.session.sider_dir, "content", install.kits_dir_name(self.session.sider_dir))
         if sys.platform == "win32":
             os.startfile(d)  # type: ignore[attr-defined]
         else:

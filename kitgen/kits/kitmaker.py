@@ -106,7 +106,8 @@ def install_kit_to_sider(
     s_ascii = unicodedata.normalize("NFKD", team_name or f"team_{team_id}").encode("ascii", "ignore").decode("ascii")
     safe = re.sub(r"[^A-Za-z0-9_-]+", "_", s_ascii).strip("_") or f"team_{team_id}"
     rel_team = os.path.join("FLOTPE", f"{team_id}_{safe}")
-    kits_root = os.path.join(sider_dir, "content", "kits")
+    from ..install import kits_dir_name
+    kits_root = os.path.join(sider_dir, "content", kits_dir_name(sider_dir))
     team_dir = os.path.join(kits_root, rel_team)
     slot_dir = os.path.join(team_dir, slot)
     os.makedirs(slot_dir, exist_ok=True)

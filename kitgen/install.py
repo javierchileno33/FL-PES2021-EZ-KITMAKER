@@ -26,6 +26,17 @@ SLOTS = ("p1", "p2", "p3", "p4", "g1", "g2")
 MAP_TAG = "# FL Kit Generator"
 
 
+def kits_dir_name(sider_dir: str) -> str:
+    """Football Life's kits.lua reads content\\kits; plain PES 2021 uses juce's Kitserver (kserv.lua),
+    which reads content\\kit-server (same GDB layout: map.txt + <team>\\<kit>\\config.txt)."""
+    content = os.path.join(sider_dir or "", "content")
+    if os.path.isdir(os.path.join(content, "kits")):
+        return "kits"
+    if os.path.isdir(os.path.join(content, "kit-server")) or os.path.isfile(os.path.join(sider_dir or "", "modules", "kserv.lua")):
+        return "kit-server"
+    return "kits"
+
+
 def safe_name(name: str, tid: int) -> str:
     s = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode("ascii")
     return re.sub(r"[^A-Za-z0-9_-]+", "_", s).strip("_") or f"team_{tid}"
@@ -34,7 +45,7 @@ def safe_name(name: str, tid: int) -> str:
 def team_folder(sider_dir: str, tid: int, name: str) -> tuple[str, str]:
     """(relative path for map.txt, absolute folder). ASCII only: LuaJIT reads map.txt as ANSI (doc 04)."""
     rel = os.path.join("FLOTPE", f"{tid}_{safe_name(name, tid)}")
-    return rel, os.path.join(sider_dir, "content", "kits", rel)
+    return rel, os.path.join(sider_dir, "content", kits_dir_name(sider_dir), rel)
 
 
 def is_new_club(tid: int) -> bool:
@@ -179,7 +190,7 @@ def _write_order(team_dir: str) -> None:
 
 def plan(session, tid: int, team_name: str) -> Transaction:
     sider = session.sider_dir
-    kits_root = os.path.join(sider, "content", "kits")
+    kits_root = os.path.join(sider, "content", kits_dir_name(sider))
     rel, team_dir = team_folder(sider, tid, team_name)
     parent = os.path.dirname(os.path.normpath(session.output_livecpk_dir))
     num, _ = uniparam.kit_key(tid)
@@ -212,7 +223,7 @@ def install_kit(
     slot = slot.lower()
     if slot not in SLOTS:
         raise ValueError(f"Unknown slot {slot}")
-    kits_root = os.path.join(session.sider_dir, "content", "kits")
+    kits_root = os.path.join(session.sider_dir, "content", kits_dir_name(session.sider_dir))
     rel, team_dir = team_folder(session.sider_dir, tid, team_name)
 
     tx = plan(session, tid, team_name)
