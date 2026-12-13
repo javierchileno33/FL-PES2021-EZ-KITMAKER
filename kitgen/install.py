@@ -283,3 +283,51 @@ def install_kit(
         raise
     hist = tx.commit({"team_id": tid, "slot": slot})
     return {"team_dir": team_dir, "history": hist, "registered": bool(register or written), "files": written}
+
+
+def install_fonts(session, tid: int, team_name: str, slot: str, textures: dict[str, bytes]) -> dict:
+    """Replace the name/number font textures of an existing Kitserver slot (kit and other config untouched).
+
+    ``textures`` = {suffix: ftex bytes} with suffixes among _back, _chest, _leg, _name. File names already
+    written in the slot's config.txt are reused; new keys are added. Undoable like any install."""
+    slot = slot.lower()
+    if slot not in SLOTS:
+        raise ValueError(f"Unknown slot {slot}")
+    session.kits.refresh_sider_map()
+    team_dir = session.kits.sider_map.get(tid)
+    slot_dir = os.path.join(team_dir, slot) if team_dir else ""
+    cfg_path = os.path.join(slot_dir, "config.txt")
+    if not slot_dir or not os.path.isfile(cfg_path):
+        raise ValueError("This club has no Kitserver kit in that slot yet. Install a kit first (Full auto) and then inject the font.")
+    tx = Transaction(f"{tid} {team_name} (fonts)", [], [slot_dir], [])
+    tx.begin()
+    try:
+        with open(cfg_path, encoding="utf-8", errors="replace") as fh:
+            lines = fh.read().splitlines()
+        stem = f"u{tid}{slot}"
+        written = []
+        for suf, key in CONFIG_KEYS.items():
+            data = textures.get(suf)
+            if not data:
+                continue
+            fname = None
+            for ln in lines:
+                s = ln.split(";", 1)[0].strip()
+                if s.lower().startswith(key.lower() + "="):
+                    fname = s.split("=", 1)[1].strip() or None
+            fname = fname or f"{stem}{suf}"
+            with open(os.path.join(slot_dir, fname + ".ftex"), "wb") as fh:
+                fh.write(data)
+            written.append(fname + ".ftex")
+            for i, ln in enumerate(lines):
+                if ln.split(";", 1)[0].strip().lower().startswith(key.lower() + "="):
+                    lines[i] = f"{key}={fname}"
+                    break
+            else:
+                lines.append(f"{key}={fname}")
+        with open(cfg_path, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(lines) + "\n")
+    except Exception:
+        tx.rollback()
+        raise
+    return {"history": tx.commit({"team_id": tid, "slot": slot}), "files": written, "slot_dir": slot_dir}

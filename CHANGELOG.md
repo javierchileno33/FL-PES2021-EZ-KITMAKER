@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.0.18
+- **Font injector** (Manual screen, "Font injector (numbers and name)..."): draws the number and name font textures (`_back`, `_leg`, `_chest`, `_name`) of the selected club and kit slot from any font. The font box is editable: type part of a name to filter the installed fonts, or browse a .ttf/.otf file. Choose fill colour, outline colour and thickness, which textures to write, and see a live preview with your own name and number. Glyphs are laid out on the same grid the game's own fonts use (measured on two clubs with different typefaces): digits 0-9, letters A-Z and ".". It only rewrites the font files and their `config.txt` keys of that slot, and can be undone with *Undo an install*. Needs a club that already has a Kitserver kit in that slot. *Export PNGs* saves the two atlases for editing elsewhere. Not yet tested in game.
+
 ## 0.0.17
 - **PES KitLab, Texture view: export and import GIMP files (.xcf).** *Export XCF* saves the same two layers as the PSD (garment + "Edge guide"); *Import PNG / PSD / XCF* reads it back. Reading an .xcf is done by GIMP 3 itself (it must be installed; it takes a few seconds): the guide layer and hidden layers are left out.
 
