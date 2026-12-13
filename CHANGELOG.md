@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.0.20
+- **PES KitLab opens the game selected here.** KitLab keeps its own game folder in `KitCreatorData\\settings.json` and reopened whatever it had last (Football Life), ignoring a PES 2021 selected in the Manual window. Opening KitLab now writes the selected game's folder into that file first (other settings are kept).
+
 ## 0.0.19
 - **PES 2021 support: kits go to the folder its Kitserver reads.** Football Life's `kits.lua` reads `content\\kits`; a plain PES 2021 with juce's Kitserver module (`kserv.lua`) reads `content\\kit-server` (same map.txt + `<team>\\<kit>\\config.txt` layout). The installer now picks `content\\kit-server` when that folder or `modules\\kserv.lua` exists and `content\\kits` does not; everything else is unchanged. Not verified in the game yet.
 

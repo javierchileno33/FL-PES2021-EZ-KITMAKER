@@ -68,8 +68,29 @@ def ensure_installed(install_dir: str = INSTALL_DIR) -> str:
     return dst
 
 
-def launch(install_dir: str = INSTALL_DIR) -> subprocess.Popen:
+def set_game_root(game_root: str, install_dir: str = INSTALL_DIR) -> None:
+    """PES KitLab keeps its own ``gameRoot`` in KitCreatorData\\settings.json and opens whatever it was last
+    pointed at (Football Life, for someone who used it there). Point it at the game selected here."""
+    if not game_root:
+        return
+    settings = os.path.join(install_dir, "KitCreatorData", "settings.json")
+    try:
+        with open(settings, encoding="utf-8") as fh:
+            data = json.load(fh)
+        if not isinstance(data, dict):
+            data = {}
+    except (OSError, ValueError):
+        data = {}
+    if data.get("gameRoot") != game_root:
+        data["gameRoot"] = game_root
+        os.makedirs(os.path.dirname(settings), exist_ok=True)
+        with open(settings, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=2)
+
+
+def launch(install_dir: str = INSTALL_DIR, game_root: str = "") -> subprocess.Popen:
     exe = ensure_installed(install_dir)
+    set_game_root(game_root, install_dir)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTHON", "QT_"))}
     return subprocess.Popen([exe], cwd=os.path.dirname(exe), env=env)
 

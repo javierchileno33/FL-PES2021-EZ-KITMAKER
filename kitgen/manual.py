@@ -102,7 +102,8 @@ class ManualHub(QMainWindow):
     # --- PES KitLab ------------------------------------------------------------------------
     def open_kitlab(self):
         try:
-            self._kitlab_proc = kitlab.launch()
+            data = self.game_cb.currentData()
+            self._kitlab_proc = kitlab.launch(game_root=data[0] if data else "")
             self._kitlab_seen = self._kitlab_exports()
         except Exception as exc:
             QMessageBox.critical(self, "PES KitLab", str(exc))
