@@ -9,7 +9,10 @@
 use crate::game::index::GameIndex;
 use crate::game::kitserver::{write_our_lines, check_kits, comp_groups_known, comp_ids, default_kit_config, order_groups, parse_map, write_our_section_with, read_team_folder, read_text, write_our_section_exclusive, KitConfig};
 use crate::game::tex::{downscale, encode_dds_dxt5, encode_ftex, TexFormat};
-use crate::game::teams::{kit_tex_name, KIT_TEX_DIR, REFEREE_BASE};
+use crate::game::teams::{kit_tex_name, number_file, KIT_TEX_DIR, REFEREE_BASE};
+
+/// Clubs whose number / name textures are lent to a club that has none (tried first, then any club 101..=400).
+const NUMBER_DONORS: [u32; 1] = [101];
 use anyhow::{anyhow, Context, Result};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -236,7 +239,27 @@ impl Store {
             }
         }
         let gi = self.gi.read().unwrap();
-        order.iter().find_map(|s| gi.read(&format!("{KIT_TEX_DIR}{}_{part}.ftex", kit_tex_name(team_id, s))))
+        order.iter().find_map(|s| {
+            let kit = kit_tex_name(team_id, s);
+            gi.read(&format!("{KIT_TEX_DIR}{}.ftex", number_file(&kit, part))).or_else(|| gi.read(&format!("{KIT_TEX_DIR}{kit}_{part}.ftex")))
+        })
+    }
+
+    /// Number / name textures lent by another club of the game, for a club that has none of its own: the game's fake
+    /// (unlicensed) clubs such as Ceres Negros have no `_back` / `_leg` / `_name` textures, so a kit made for them came out
+    /// with no name and no number on the back. Returns `parts` (all of them, from one donor club so the set matches).
+    fn donor_parts(&self, slot: &str, parts: &[&'static str]) -> Option<(u32, Vec<(&'static str, Vec<u8>)>)> {
+        let ds = if slot.starts_with('g') { "g1" } else { "p1" };
+        let gi = self.gi.read().unwrap();
+        NUMBER_DONORS.iter().copied().chain(101..=400).find_map(|id| {
+            let kit = kit_tex_name(id, ds);
+            let got: Vec<(&'static str, Vec<u8>)> = parts.iter().filter_map(|&part| {
+                gi.read(&format!("{KIT_TEX_DIR}{}.ftex", number_file(&kit, part)))
+                    .or_else(|| gi.read(&format!("{KIT_TEX_DIR}{kit}_{part}.ftex")))
+                    .map(|b| (part, b))
+            }).collect();
+            (got.len() == parts.len()).then_some((id, got))
+        })
     }
 
     fn original_config(&self, team_id: u32, slot: &str) -> Option<KitConfig> {
@@ -276,6 +299,17 @@ impl Store {
                 if let Some(b) = self.original_part(t.team_id, &k.slot, part) {
                     fs::write(kd.join(format!("{file}_{part}.ftex")), b)?;
                     present.insert(part, true);
+                }
+            }
+            // a club with no name / number textures at all (fake clubs): borrow a default set so the back is not blank
+            let missing: Vec<&'static str> = ["back", "leg", "name"].into_iter().filter(|p| !present.contains_key(p)).collect();
+            if !missing.is_empty() {
+                if let Some((donor, parts)) = self.donor_parts(&k.slot, &missing) {
+                    for (part, b) in parts {
+                        fs::write(kd.join(format!("{file}_{part}.ftex")), b)?;
+                        present.insert(part, true);
+                    }
+                    progress(&format!("{}: sem fonte de números; usada a do clube {donor}", k.slot));
                 }
             }
             let mut cfg = self.original_config(t.team_id, &k.slot).unwrap_or_else(|| default_kit_config(&file, k.slot.starts_with('g')));

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.0.22
+- **Kits of clubs with no number font get one.** The game's fake (unlicensed) clubs, e.g. Ceres Negros (id 200, renamed Atletico Colina), have no `_back` / `_leg` / `_name` textures, so a kit saved for them in PES KitLab had no name and no number on the back (and `config.txt` had no `BackNumbersFile` / `LegNumbersFile` / `NameFontFile`). When neither the new kit nor the club's own kits have them, saving now copies a default set from another club of the game (Arsenal first, else the first club that has all three) and writes the three lines. Change it afterwards with the font injector (Numbers tab). Reading a club's own numbers also follows the shared league sets of the game. Not verified in game.
+
 ## 0.0.21
 - **PES KitLab opens a team's real kit by default.** In the Kits list the main (green) button of a club that has kits in the game is now *Edit game kit*: it loads the real texture (sponsors, maker logos, design). *Create kits* (now second) makes a new plain set in the team colours and, when saved, replaces the real kits in the game; that is what happened with Anderlecht in PES 2021 (only base colour + crest). The PES 2021 kit textures themselves are read fine (BC7, alpha = shading).
 
